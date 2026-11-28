@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1a3a2e">
-<title>KuşGuessr Türkiye</title>
+<title>Gözlem Tahmin Oyunu</title>
 <style>/* required styles */
 
 .leaflet-pane,
@@ -871,7 +871,7 @@ a{color:var(--kg-gold)}
 <!-- ================= HOME ================= -->
 <div id="kgHome" class="kg-page">
   <aside id="kgHomeSide" class="kg-side kg-vborder">
-    <h1 id="kgTitle" class="kg-title-font kg-glow">KuşGuessr<small>TÜRKİYE</small></h1>
+    <h1 id="kgTitle" class="kg-title-font kg-glow">Gözlem Tahmin<small>OYUNU</small></h1>
     <p class="kg-tag">Bu <a href="https://ebird.org/region/TR" target="_blank" rel="noopener" style="text-decoration:none"><span style="color:var(--kg-gold)">e</span><span style="color:var(--kg-lcream)">Bird</span></a> listesi Türkiye'nin neresinde girildi?</p>
     <div class="kg-menu">
       <div class="kg-acc">
@@ -1130,7 +1130,7 @@ function showFinal(){
   $('kgFinal').classList.remove('kg-hidden');
 }
 function shareText(){
-  const head = session.mode === 'daily' ? ('KuşGuessr Türkiye · Gün ' + session.day) : 'KuşGuessr Türkiye · Serbest Oyun';
+  const head = session.mode === 'daily' ? ('Gözlem Tahmin Oyunu · Gün ' + session.day) : 'Gözlem Tahmin Oyunu · Serbest Oyun';
   const rows = scores.map((r, i) => (i + 1) + '️⃣ 📍' + fmtKm(r.km) + ' · ⭐' + r.score).join('\n');
   return head + '\n' + rows + '\nToplam: ' + total() + '/5000\n' + location.href.split('#')[0];
 }

@@ -1,0 +1,47 @@
+name: eBird senkron
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'   # 3 saatte bir
+  workflow_dispatch:          # Actions sekmesinden elle de çalıştırılabilir
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ebird-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EBIRD_API_KEY: ${{ secrets.EBIRD_API_KEY }}
+      KG_OUT: gozlemtahminoyunu/checklists.json
+    steps:
+      - name: Anahtar yoksa atla
+        if: env.EBIRD_API_KEY == ''
+        run: echo "EBIRD_API_KEY secret'ı henüz eklenmedi, senkron atlandı."
+      - uses: actions/checkout@v4
+        if: env.EBIRD_API_KEY != ''
+      - uses: actions/setup-python@v5
+        if: env.EBIRD_API_KEY != ''
+        with:
+          python-version: '3.12'
+      - name: eBird listelerini çek
+        if: env.EBIRD_API_KEY != ''
+        run: python scripts/ebird_sync.py
+      - name: Değişiklik varsa kaydet
+        if: env.EBIRD_API_KEY != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$KG_OUT"
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok"
+          else
+            git commit -m "eBird verisi güncellendi"
+            git pull --rebase -q
+            git push
+          fi

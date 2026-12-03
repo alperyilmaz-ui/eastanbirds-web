@@ -2,7 +2,7 @@ name: eBird senkron
 
 on:
   schedule:
-    - cron: '23 */3 * * *'   # 3 saatte bir
+    - cron: '23 4 * * *'     # her gün 07:23 (TR)
   workflow_dispatch:          # Actions sekmesinden elle de çalıştırılabilir
 
 permissions:

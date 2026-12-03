@@ -1164,7 +1164,7 @@ const KG_GEO = {"p":{"type":"FeatureCollection","features":[{"type":"Feature","p
 const CFG = {
   MAPBOX_TOKEN: '',                         // pk.… (boşsa gömülü il haritası kullanılır)
   MAPBOX_STYLE: 'mapbox/outdoors-v12',      // ya da 'mapbox/satellite-streets-v12'
-  DATA_URL: 'checklists.json'               // GitHub Action'ın her gün güncellediği güncel liste dosyası
+  DATA_URL: ['arsiv.json', 'checklists.json']   // arsiv.json: eBird Basic Dataset (sabit) · checklists.json: GitHub Action'ın her gün güncellediği yeni listeler
 };
 const FIREBASE_CONFIG = {                   // KUŞNO ile aynı Firebase projesi; oyun "kusguessr/" altını kullanır
   apiKey: "AIzaSyDDnXHCu3-JrnAvOaLfU-jZbfT4Emyxz38",
@@ -1185,15 +1185,21 @@ const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağu
 const COLORS = ['#e0a43a','#3b9ae1','#e67e22','#9b59b6','#1abc9c','#e84393','#2ecc71','#f1c40f','#00cec9','#fd79a8','#a29bfe','#55efc4','#fab1a0','#74b9ff','#ffeaa7','#81ecec','#ff7675','#b2bec3','#6c5ce7','#00b894'];
 /* Liste havuzu: önce gömülü 2018–2021 arşivi, checklists.json gelirse güncel veri */
 let POOL = KG_DATA.cl.map(c => ({id:c[0], lat:c[1], lng:c[2], date:c[3], sp:c[4].map(i => KG_DATA.sp[i]), place:''}));
-let POOL_LIVE = false, POOL_NEWEST = '';
+let POOL_LIVE = false, POOL_NEWEST = '', POOL_READY = Promise.resolve();
+const poolReady = () => Promise.race([POOL_READY, new Promise(r => setTimeout(r, 10000))]);
 async function loadLivePool(){
-  try{
-    const r = await fetch(CFG.DATA_URL + '?t=' + Math.floor(Date.now() / 36e5), {cache:'no-cache'});
-    if(!r.ok) return;
-    const d = await r.json(), sp = d.sp || {};
-    const list = (d.cl || []).map(c => ({id:c[0], lat:c[1], lng:c[2], date:c[3], sp:c[4].map(k => sp[k] || [k, k]), place:c[5] || ''}));
-    if(list.length >= 50){ POOL = list; POOL_LIVE = true; POOL_NEWEST = list.reduce((m, c) => c.date > m ? c.date : m, ''); refreshHome(); }
-  }catch(e){}
+  const urls = [].concat(CFG.DATA_URL), seenIds = new Set(), list = [];
+  const parsed = await Promise.all(urls.map(u => fetch(u + '?t=' + Math.floor(Date.now() / 36e5), {cache:'no-cache'})
+    .then(r => r.ok ? r.json() : null).catch(() => null)));
+  parsed.forEach(d => {
+    if(!d || !d.cl) return;
+    let pairOf;
+    if(Array.isArray(d.sp)){ const pairs = d.sp.map(x => [x[1] || x[2] || x[0], x[2] || x[0]]); pairOf = i => pairs[i] || ['?', '?']; }   // v2: [anahtar, TR, EN] + indeks
+    else { const sp = d.sp || {}; pairOf = k => sp[k] || [k, k]; }                                                                     // v1: kod → [TR, EN]
+    d.cl.forEach(c => { if(seenIds.has(c[0])) return; seenIds.add(c[0]);
+      list.push({id:c[0], lat:c[1], lng:c[2], date:c[3], sp:c[4].map(pairOf), place:c[5] || ''}); });
+  });
+  if(list.length >= 50){ POOL = list; POOL_LIVE = true; POOL_NEWEST = list.reduce((m, c) => c.date > m ? c.date : m, ''); refreshHome(); }
 }
 
 /* ---------- STATE ---------- */
@@ -1464,6 +1470,7 @@ async function cleanupOld(){
 async function createRoom(){
   if(!fdb){ $('kgOnErr').textContent = ERR.offline; return; }
   const name = getName(); if(!name){ $('kgOnErr').textContent = ERR.name; return; }
+  await poolReady();
   const total = +$('kgOnRounds').value, secs = +$('kgOnSecs').value, days = $('kgOnDays').value ? +$('kgOnDays').value : null;
   const cand = days ? POOL.filter(c => c.date >= isoDaysAgo(days)) : POOL;
   if(cand.length < total){ $('kgOnErr').textContent = ERR.not_enough; return; }
@@ -1732,13 +1739,13 @@ document.querySelectorAll('[data-acc]').forEach(h => h.addEventListener('click',
   document.querySelectorAll('.kg-acc-b').forEach(x => x.style.maxHeight = '0px');
   if(!open) b.style.maxHeight = b.scrollHeight + 'px';
 }));
-$('kgStart').addEventListener('click', () => homeMode === 'free' ? playFree() : playDay(todayNum()));
+$('kgStart').addEventListener('click', async () => { $('kgStart').disabled = true; await poolReady(); $('kgStart').disabled = false; homeMode === 'free' ? playFree() : playDay(todayNum()); });
 $('kgFreeBtn').addEventListener('click', () => { homeMode = homeMode === 'free' ? 'daily' : 'free'; closePanels(); refreshHome(); });
 $('kgArchiveBtn').addEventListener('click', () => $('kgArchive').classList.contains('kg-hidden') ? openArchive() : closePanels());
 $('kgArchClose').addEventListener('click', closePanels);
 $('kgArchPrev').addEventListener('click', () => { archMonth.m--; if(archMonth.m < 0){ archMonth.m = 11; archMonth.y--; } renderArchive(); });
 $('kgArchNext').addEventListener('click', () => { archMonth.m++; if(archMonth.m > 11){ archMonth.m = 0; archMonth.y++; } renderArchive(); });
-$('kgArchGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if(b) playDay(+b.dataset.day); });
+$('kgArchGrid').addEventListener('click', async e => { const b = e.target.closest('[data-day]'); if(b){ await poolReady(); playDay(+b.dataset.day); } });
 $('kgOnlineBtn').addEventListener('click', () => $('kgOnline').classList.contains('kg-hidden') ? openOnline() : closePanels());
 $('kgOnClose').addEventListener('click', closePanels);
 $('kgOnCreate').addEventListener('click', createRoom);
@@ -1774,7 +1781,7 @@ document.addEventListener('keydown', e => {
 progress = store.get(PROG_KEY, {});
 lang = store.get(LANG_KEY, 'tr') === 'en' ? 'en' : 'tr';
 document.querySelectorAll('.kg-lang button').forEach(x => x.classList.toggle('kg-on', x.dataset.lang === lang));
-refreshHome(); particles(); loadLivePool();
+refreshHome(); particles(); POOL_READY = loadLivePool();
 const hm = /^#oda-([A-Z0-9]{5})$/i.exec(location.hash || '');
 if(hm){
   const code = hm[1].toUpperCase(), name = store.get(NAME_KEY, '');

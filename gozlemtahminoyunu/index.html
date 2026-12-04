@@ -1415,18 +1415,22 @@ function initMap(){
 }
 function fitTR(){ map.fitBounds(TR_BOUNDS, {padding:[8, 8]}); }
 function pin(cls, color){ return L.divIcon({className:'', html:'<div class="kg-pin ' + cls + '"' + (color ? ' style="--c:' + color + '"' : '') + '></div>', iconSize:[22,22], iconAnchor:[11,26], popupAnchor:[0,-26], tooltipAnchor:[0,-24]}); }
-function clearMap(){ if(guessMarker) map.removeLayer(guessMarker); if(resultLayer) map.removeLayer(resultLayer); guessMarker = resultLayer = null; guessLatLng = null; map.closePopup(); }
+function clearMap(){ if(guessMarker){ guessMarker.closePopup(); guessMarker.unbindPopup(); map.removeLayer(guessMarker); } if(resultLayer) map.removeLayer(resultLayer); guessMarker = resultLayer = null; guessLatLng = null; map.closePopup(); closeAllPopups(); }
 
 function onMapClick(e){
   if(state !== 'guessing') return;
   guessLatLng = e.latlng;
-  if(guessMarker) guessMarker.setLatLng(e.latlng);
-  else guessMarker = L.marker(e.latlng, {icon:pin('kg-pin-guess'), draggable:true}).addTo(map).on('dragend', ev => { guessLatLng = ev.target.getLatLng(); });
-  const btn = document.createElement('button');
-  btn.className = 'kg-btn kg-confirm'; btn.textContent = 'Tahmini Onayla';
-  btn.addEventListener('click', ev => { ev.stopPropagation(); confirmGuess(); });
-  guessMarker.unbindPopup().bindPopup(btn, {closeButton:false, autoClose:false, closeOnClick:false}).openPopup();
+  if(guessMarker) guessMarker.setLatLng(e.latlng);   // tek iğne, tek onay balonu: sadece yeri değişir
+  else {
+    guessMarker = L.marker(e.latlng, {icon:pin('kg-pin-guess'), draggable:true}).addTo(map).on('dragend', ev => { guessLatLng = ev.target.getLatLng(); });
+    const btn = document.createElement('button');
+    btn.className = 'kg-btn kg-confirm'; btn.textContent = 'Tahmini Onayla';
+    btn.addEventListener('click', ev => { ev.stopPropagation(); confirmGuess(); });
+    guessMarker.bindPopup(btn, {closeButton:false, autoClose:false, closeOnClick:false});
+  }
+  guessMarker.openPopup();
 }
+function closeAllPopups(){ if(map) map.eachLayer(l => { if(l instanceof L.Popup) map.removeLayer(l); }); }
 
 /* ---------- SHARED UI ---------- */
 let birdPairs = [], obsDate = '';
@@ -1479,7 +1483,7 @@ function confirmGuess(){
   const sd = scoreDetail(guessLatLng.lat, guessLatLng.lng, real.lat, real.lng), km = sd.km, sc = sd.score;
   scores.push({km, score:sc, b:sd.b}); saveProg();
   $('kgReBonus').textContent = bonusText(sd.b, sd.rp);
-  map.closePopup(); guessMarker.dragging && guessMarker.dragging.disable();
+  map.closePopup(); closeAllPopups(); guessMarker.dragging && guessMarker.dragging.disable();
   resultLayer = L.layerGroup([
     L.marker(real, {icon:pin('kg-pin-real')}),
     L.polyline([guessLatLng, real], {color:'#c97842', weight:3, dashArray:'8 8'}).bindTooltip(fmtKm(km), {permanent:true, direction:'center', className:'kg-dist-label'})
@@ -1703,7 +1707,12 @@ function reconcile(){
 }
 function endRound(){
   const r = on.room.round;
-  on.ref.transaction(R => { if(R && R.status === 'playing' && R.round === r){ R.status = 'result'; R.updated = Date.now() + on.offset; return R; } });
+  on.ref.transaction(R => {
+    if(!R || R.status !== 'playing' || R.round !== r) return;
+    const g = (R.guesses && R.guesses[r]) || {};
+    Object.keys(g).forEach(id => { if(R.players && R.players[id]) R.players[id].score = (R.players[id].score || 0) + (g[id].score || 0); });
+    R.status = 'result'; R.updated = Date.now() + on.offset; return R;
+  });
 }
 function renderLobby(){
   if($('kgHome').classList.contains('kg-hidden')){ showPage('home'); $('kgFinal').classList.add('kg-hidden'); }
@@ -1753,7 +1762,7 @@ function startTimer(){
       clearInterval(on.timer);
       if(state === 'guessing'){
         if(guessLatLng) onlineSubmit(true);
-        else { state = 'waiting'; map.closePopup(); $('kgWait').classList.remove('kg-hidden'); $('kgWait').textContent = 'Süre doldu · sonuçlar geliyor'; }
+        else { state = 'waiting'; map.closePopup(); closeAllPopups(); $('kgWait').classList.remove('kg-hidden'); $('kgWait').textContent = 'Süre doldu · sonuçlar geliyor'; }
       }
       setTimeout(() => { if(on.room && isHost() && on.room.status === 'playing') endRound(); }, 1800);
     }
@@ -1763,12 +1772,12 @@ function startTimer(){
 async function onlineSubmit(force){
   if(state !== 'guessing' || !guessLatLng) return;
   if(!force && srvNow() > on.deadline + 1500){ toast(ERR.late); return; }
-  state = 'waiting'; map.closePopup(); guessMarker && guessMarker.dragging && guessMarker.dragging.disable();
+  state = 'waiting'; map.closePopup(); closeAllPopups(); guessMarker && guessMarker.dragging && guessMarker.dragging.disable();
   $('kgWait').classList.remove('kg-hidden'); $('kgWait').textContent = 'Tahmin gönderiliyor…';
   const c = on.rounds[on.round - 1], sd = scoreDetail(guessLatLng.lat, guessLatLng.lng, c.lat, c.lng), km = sd.km, sc = sd.score, r = on.round;
   try{
     const res = await on.ref.child('guesses/' + r + '/' + me()).transaction(v => v ? undefined : {lat:+guessLatLng.lat.toFixed(5), lng:+guessLatLng.lng.toFixed(5), km:+km.toFixed(2), score:sc, b:sd.b});
-    if(res.committed) await on.ref.child('players/' + me() + '/score').transaction(v => (v || 0) + sc);
+    // puan tur bitince (herkes tahmin edince ya da süre dolunca) toplu eklenir: endRound()
     on.guessed = true; $('kgWait').textContent = 'Tahminin gönderildi';
   }catch(e){ $('kgWait').textContent = errText(e); }
 }
@@ -1777,7 +1786,7 @@ function drawOnlineResult(){
   if(on.round !== R.round) loadRound();
   on.shown = R.round; clearInterval(on.timer); state = 'result';
   $('kgTimerBar').style.width = '0%'; $('kgTimerTxt').textContent = 'Tur bitti';
-  $('kgWait').classList.add('kg-hidden'); map.closePopup();
+  $('kgWait').classList.add('kg-hidden'); map.closePopup(); closeAllPopups();
   if(guessMarker){ map.removeLayer(guessMarker); guessMarker = null; }
   if(resultLayer) map.removeLayer(resultLayer);
   const g = guessesOf(R.round), list = Object.keys(g).map(id => ({id, name:(R.players[id] || {}).name || '?', ...g[id]})).sort((a, b) => b.score - a.score);

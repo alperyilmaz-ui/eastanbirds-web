@@ -33,6 +33,7 @@ html[lang="en"] [data-tr]{display:none}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:64px var(--pad);border:1px solid var(--line)}
 .tiles a{background:var(--bg);padding:28px;transition:background .2s}
 .tiles a:hover{background:var(--panel)}
+.tiles a:last-child:nth-child(3n+1){grid-column:1/-1}
 .tiles small,.label{color:var(--accent);letter-spacing:.16em;text-transform:uppercase;font-size:11px}
 .tiles b{display:block;font-weight:400;font-size:22px;margin:6px 0}
 .tiles span{color:var(--muted);font-size:14px}

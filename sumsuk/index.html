@@ -154,6 +154,7 @@ text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform;white-space:nowrap}
     </div>
     <button class="sb-go" id="go" type="button">Başla</button>
     <button class="sb-go alt" id="keysFromStart" type="button">Klavye tuşlarını değiştir</button>
+    <button class="sb-go alt" id="lang1" type="button">English</button>
     <p class="sb-credit">Modeller şu Wikimedia Commons fotoğraflarından üretildi: sümsük (lwolfartist, CC BY 2.0; Tuxyso, CC BY-SA 3.0), ringa (savoieju, CC BY 4.0), deniz feneri (Doug Lee, CC BY-SA 2.0), yunus (incidencematrix, CC BY 2.0), köpekbalığı (Citron, CC BY-SA 3.0), korsan martı (Charles J. Sharp, CC BY-SA 4.0), büyük kara sırtlı martı (nottsexminer, CC BY-SA 2.0); uskumru, kum balığı ve balina (NOAA) kamu malı.</p>
   </div>
 </div>
@@ -172,6 +173,7 @@ text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform;white-space:nowrap}
     <div class="lat" id="pauseL"></div>
     <button class="sb-go" id="resume" type="button">Devam et</button>
     <button class="sb-go alt" id="keysFromPause" type="button">Klavye tuşları</button>
+    <button class="sb-go alt" id="lang2" type="button">English</button>
     <button class="sb-go alt" id="restart" type="button">Yeniden başla</button>
   </div>
 </div>
@@ -200,10 +202,119 @@ text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform;white-space:nowrap}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
+/* ---------- dil: Türkçe asıl metin, EN sözlüğü Türkçe metni anahtar alır. L(s) çeviriyi, yoksa metnin kendisini verir ---------- */
+const EN={
+/* başlangıç, durdurma, tuşlar */
+'Sümsük Kuşu':'Northern Gannet','Morus bassanus · kayalığın dalgıcı':'Morus bassanus · diver of the sea cliff',
+'Açık denizin ortasındaki sarp bir kayalıkta, binlerce sümsük kuşunun kolonisinde yaşayan erişkin bir sümsüksün. Yüksekten balık sürülerini ara, kanatlarını kapatıp ok gibi suya dal, su altında balığı yakala. Sonra kayalıktaki çıkıntına dön, eşini gaga tokuşturarak selamla, yuvanı yosunla kur, kuluçkaya yat ve tek yavrunu büyüt. Kursağındaki balığı kusturmak isteyen korsan martıya, alçak adanın kartalına, balıkçı teknesinin ağına ve sığ suya dikkat et. Fırtınada ve gece kayalıkta ya da suyun üstünde dinlen.':
+'You are an adult gannet living in a colony of thousands on a steep rock far out at sea. Search for fish shoals from high up, fold your wings and plunge like an arrow, then catch the fish underwater. Return to your ledge on the cliff, greet your mate by bill-fencing, build the nest with seaweed, incubate, and raise your single chick. Watch out for the skua that wants you to throw up the fish in your crop, the eagle of the low island, the trawler\'s net and shallow water. In storms and at night, rest on the cliff or on the water.',
+'Sol başparmak':'Left thumb','Sağa sola dön, yüksel ve alçal; suda ve karada yürü':'Turn left and right, climb and descend; move on water and land',
+'Sağ başparmak':'Right thumb','Etrafına bak, yön ver':'Look around and steer',
+'Basılı tut: kanat çırp. Bırak: süzül. Suda basılı tut: havalan':'Hold: flap. Release: glide. On water, hold: take off',
+'Dokun: hızlı uçuş açılır ya da kapanır. Rüzgâra karşı yol aldırır ama gücü çabuk bitirir':'Tap: turn fast flight on or off. It makes headway against the wind but drains power quickly',
+'Havadayken dalışa geç. Su altında UÇ ile kulaç at':'In the air, start a plunge. Underwater, stroke with FLY',
+'Karada ve suda: yosun topla, eşini selamla, martıyı kov':'On land and water: pick up seaweed, greet your mate, chase off the gull',
+'Açınca kuş hedefe kendisi uçar, dalışı hizalar, balığı kovalar, yuvaya konar. DAL ve GAGA sende; çubuğa dokununca kontrol sana geçer':'When on, the bird flies to the target by itself, lines up the plunge, chases the fish and lands on the nest. DIVE and BILL stay with you; touching the stick gives you control back',
+'Fare':'Mouse','Etrafına bak, yön ver (tıkla ya da sürükle)':'Look around and steer (click or drag)',
+'Basılı tut: kanat çırp. Bırak: süzül. Suda: havalan, su altında: kulaç':'Hold: flap. Release: glide. On water: take off; underwater: stroke',
+'Basılı tut: hızlı uç. Rüzgâra karşı yol aldırır ama gücü çabuk bitirir':'Hold: fly fast. It makes headway against the wind but drains power quickly',
+'E / sol tık':'E / left click',' / sol tık':' / left click','Havada dalış; karada ve suda gagala':'Plunge in the air; peck on land and water',
+'Kuşu arkadan izle ya da onun gözünden bak':'Follow the bird from behind or see through its eyes',
+'Yardımcı: kuş hedefe kendisi uçar, dalışı hizalar, balığı kovalar, yuvaya konar. Dalış ve gagalama sende; yön verince kontrol sana geçer':'Assist: the bird flies to the target by itself, lines up the plunge, chases the fish and lands on the nest. Plunging and pecking stay with you; steering gives you control back',
+'Yardımcı: kuş hedefe kendisi uçar, dalışı hizalar, balığı kovalar, yuvaya konar':'Assist: the bird flies to the target by itself, lines up the plunge, chases the fish and lands on the nest',
+'Sağa sola dön (ok tuşları da olur)':'Turn left and right (arrow keys work too)','Yüksel ve alçal; suda ve karada ileri yürü':'Climb and descend; move forward on water and land',
+'Başla':'Start','Klavye tuşlarını değiştir':'Change keyboard keys','Klavye tuşları':'Keyboard keys','Oyun durdu':'Game paused','Devam et':'Resume','Durdur':'Pause','Yeniden başla':'Restart',
+'Değiştirmek için tuşa tıkla, sonra yeni tuşa bas':'Click a key to change it, then press the new key',
+'Ok tuşları her zaman yön verir. Fare etrafa bakar; sol tık dalış ve gagalamadır. Esc seçimi iptal eder.':'Arrow keys always steer. The mouse looks around; left click plunges and pecks. Esc cancels the selection.',
+'Bu tuş atanamaz: ok tuşları yön için ayrılmış, sistem tuşları da kullanılamaz. Başka bir tuşa bas ya da Esc ile vazgeç.':'This key cannot be assigned: arrow keys are reserved for steering and system keys cannot be used. Press another key, or Esc to cancel.',
+'Tamam':'Done','Varsayılana dön':'Reset to defaults','Bir tuşa bas':'Press a key','Hazır olduğunda devam et':'Resume when you are ready','Devam etmek için ':'Press ',' ya da Esc':' or Esc to resume',
+'Modeller şu Wikimedia Commons fotoğraflarından üretildi: sümsük (lwolfartist, CC BY 2.0; Tuxyso, CC BY-SA 3.0), ringa (savoieju, CC BY 4.0), deniz feneri (Doug Lee, CC BY-SA 2.0), yunus (incidencematrix, CC BY 2.0), köpekbalığı (Citron, CC BY-SA 3.0), korsan martı (Charles J. Sharp, CC BY-SA 4.0), büyük kara sırtlı martı (nottsexminer, CC BY-SA 2.0); uskumru, kum balığı ve balina (NOAA) kamu malı.':
+'Models were generated from these Wikimedia Commons photos: gannet (lwolfartist, CC BY 2.0; Tuxyso, CC BY-SA 3.0), herring (savoieju, CC BY 4.0), lighthouse (Doug Lee, CC BY-SA 2.0), dolphin (incidencematrix, CC BY 2.0), shark (Citron, CC BY-SA 3.0), great skua (Charles J. Sharp, CC BY-SA 4.0), great black-backed gull (nottsexminer, CC BY-SA 2.0); mackerel, sandeel and whale (NOAA) are public domain.',
+'Yüksel; suda ve karada ileri':'Climb; forward on water and land','Alçal':'Descend','Sola dön':'Turn left','Sağa dön':'Turn right','Kanat çırp, havalan, kulaç at':'Flap, take off, stroke','Hızlı uç (gücü çabuk bitirir)':'Fly fast (drains power quickly)','Dalış ve gagalama':'Plunge and peck','Bakışı değiştir':'Change view','Harita':'Map','Yardımcı':'Assist','Durdur ve devam et':'Pause and resume',
+'Boşluk':'Space','Sol Shift':'Left Shift','Sağ Shift':'Right Shift','Sol Ctrl':'Left Ctrl','Sağ Ctrl':'Right Ctrl','Sol Alt':'Left Alt','Sağ Alt':'Right Alt','Geri sil':'Backspace','Sayı ':'Numpad ',
+/* HUD */
+'DAL':'DIVE','UÇ':'FLY','HIZ':'FAST','GAGA':'BILL','KULAÇ':'STROKE','Ses açık':'Sound on','Ses kapalı':'Sound off','Bakış: arkadan':'View: behind','Bakış: gözden':'View: eyes','Yardımcı: açık':'Assist: on','Yardımcı: kapalı':'Assist: off',
+'Dalarak karnını doyur':'Plunge and eat your fill','Kolonideki yuva çıkıntına dön':'Return to your nest ledge in the colony','Eşini gaga tokuşturarak selamla':'Greet your mate by bill-fencing','Yuvaya yosun taşı':'Carry seaweed to the nest','Kuluçka nöbeti: yumurtayı koru':'Incubation shift: guard the egg','Yavruyu besle':'Feed the chick','Serbest dolaş':'Roam freely',
+'balık':'fish','yosun':'seaweed','lokma':'feeds','Selam':'Greeting','Kuluçka':'Incubation','Güç':'Power','Dalış formu':'Dive form','Islaklık':'Wetness','Rüzgâr ':'Wind ',' bofor · ':' Bft · ',' bofor':' Bft','Dalga ':'Swell ','Yardımcı: ':'Assist: ','Kursak ':'Crop ','Gagada yosun':'Seaweed in bill','Derinlik ':'Depth ',' km/sa':' km/h',
+'karşıdan':'headwind','arkadan':'tailwind','soldan':'from the left','sağdan':'from the right',
+'Gece':'Night','Şafak':'Dawn','Akşam':'Dusk','Öğle':'Midday','Sabah':'Morning','İkindi':'Afternoon',' · fırtına':' · storm',' · yağmur':' · rain',' · kapalı':' · overcast',' · sis':' · fog',
+/* aşama geçişleri ve bitiş */
+'Karnın doydu. Şimdi kolonideki yuva çıkıntına dön: işaretli çıkıntıya yavaşça kon.':'You have eaten your fill. Now return to your nest ledge in the colony: land gently on the marked ledge.',
+'Eşin seni bekliyordu. Yanına yürü ve GAGA ile gaga tokuşturarak selamlaş.':'Your mate was waiting for you. Walk up and greet by bill-fencing with BILL.',
+'Yuva için yosun gerek. Denizde yüzen yosun öbeklerinin yanına kon, GAGA ile al ve yuvaya taşı.':'The nest needs seaweed. Land beside the floating clumps at sea, pick one up with BILL and carry it to the nest.',
+'Tek yumurta geldi. Yuvanın üstünde dur ve perdeli ayaklarınla ısıt. Yaklaşan martıyı GAGA ile kov.':'The single egg has been laid. Stay on the nest and warm it with your webbed feet. Chase off the approaching gull with BILL.',
+'Kırk dört gün sonra yumurta çatladı. Balık yakala, kursağında biriktir ve yavruya getir. Korsan martıya dikkat.':'After forty-four days the egg has hatched. Catch fish, store them in your crop and bring them to the chick. Watch out for the skua.',
+'Yavru denize atladı':'The chick has jumped to the sea','Sezon başarıyla tamamlandı':'Season completed',
+'Doksan günlük ergen sümsük kayalıktan kendini bıraktı ve güneye doğru yüzmeye başladı. Sen ve eşin de kışı açık denizde geçireceksiniz; baharda aynı çıkıntıda buluşacaksınız.':'The ninety-day-old juvenile gannet let itself drop from the cliff and began swimming south. You and your mate will spend the winter out at sea too; in spring you will meet again on the same ledge.',
+'Yakalanan balık':'Fish caught','Dalış':'Plunges','Başarısız dalış':'Failed plunges','Atlatılan avcı':'Predators escaped','Kalan can':'Lives left','Süre':'Time',' dk ':' min ',' sn':' s',' dk':' min',
+'Köpekbalığı yakaladı':'Caught by the shark','Dikburun köpekbalığı seni su altında yakaladı. Su altında uzun kalma; köpekbalığı yönelince hemen yüzeye çık.':'The porbeagle shark caught you underwater. Do not stay under for long; surface at once when the shark turns toward you.',
+'Sığ suya daldın':'You plunged into shallow water','Sığ suya daldın ve dibe çarptın. Kıyıdan uzakta, koyu renkli derin suya dal.':'You plunged into shallow water and hit the bottom. Plunge into dark, deep water away from the shore.',
+'Kayaya çarptın':'You hit the rock','Dalışta karaya çarptın. Dalmadan önce altında su olduğundan emin ol.':'You hit land during the plunge. Make sure there is water below you before you plunge.',
+'Balıkçı ağına takıldın':'Caught in the fishing net','Ağa takıldın, güçlükle kurtuldun. Teknenin arkasındaki turuncu şamandıralardan uzak dal.':'You got tangled in the net and barely escaped. Plunge well away from the orange floats behind the boat.',
+'Kartal seni yakaladı':'The eagle caught you','Ak kuyruklu kartalın pençesinden kurtuldun. Alçak Ada çevresinde suya dal ya da hızla uzaklaş.':'You escaped the talons of the white-tailed eagle. Around Low Island, plunge into the water or get away fast.',
+'Martı yumurtayı kaptı':'The gull took the egg','Martı yumurtaya uzandı, onu güçlükle kovdun. Kuluçkada yuvadan ayrılma.':'The gull reached for the egg and you barely drove it off. Do not leave the nest while incubating.',
+'Açlıktan bitkin düştün':'Exhausted by hunger','Açlıktan bitkin düştün. Hemen bir balık sürüsü bul.':'You are exhausted by hunger. Find a fish shoal right away.',
+'Su altında çok kaldın':'You stayed under too long','Nefesin tükendi. Nefes çubuğu bitmeden yüzeye dön.':'You ran out of breath. Return to the surface before the breath bar runs out.',
+'Sezon burada bitti':'The season ends here','Rüzgârı ve dalgayı izle: fırtınada kayalıkta dinlen, dalışlarını yüksekten ve dik yap, gücün azalınca suda ya da çıkıntıda toparlan.':'Watch the wind and the waves: rest on the cliff in storms, plunge from high up and steeply, and recover on the water or a ledge when your power runs low.',
+/* ipuçları ve bildirimler */
+'Balık sürülerinin üstünde sümsükler döner. İşaretli sürünün üstüne gel, en az 10 m yüksekten DAL ile dik dal.':'Gannets circle above fish shoals. Fly over the marked shoal and plunge steeply with DIVE from at least 10 m up.',
+'Yardımcı açık: kuş hedefe kendisi uçar. DAL ve GAGA sende; yön verirsen kontrol sana geçer.':'Assist on: the bird flies to the target by itself. DIVE and BILL stay with you; steering gives you control back.',
+'Yardımcı kapalı: kontrol tümüyle sende.':'Assist off: you have full control.','Dalış için çok alçaksın. UÇ ile yüksel.':'You are too low to plunge. Climb with FLY.',
+'Yardımcı: burası sığ ya da kara. Dalışı engelledim.':'Assist: it is shallow or land here. I blocked the plunge.','Alçaktan dalış sığ kalır. Derindeki balığa 10 m ve üstünden dal.':'A low plunge stays shallow. For deep fish, plunge from 10 m or higher.',
+'Yosunu aldın. Yuvaya götür.':'You picked up the seaweed. Take it to the nest.','Martıyı kovdun.':'You chased the gull away.','Tüy bakımı: ıslaklık azalıyor.':'Preening: wetness is dropping.',
+'bekliyor':'waiting','gücün bitti, suya konduruyor':'out of power, landing on the water','yuvaya götürüyor':'flying to the nest','yuvaya konduruyor':'landing on the nest','acıktın, sürüye götürüyor':'you are hungry, flying to a shoal','sürüye götürüyor':'flying to a shoal',
+'sürünün üstündesin: DAL\'a bas':'you are over the shoal: press DIVE','yosuna götürüyor':'flying to the seaweed','suya konduruyor':'landing on the water','hedefe götürüyor':'flying to the target','dalışı hizalıyor':'lining up the plunge','yüzeye çıkarıyor':'surfacing','balığı kovalıyor':'chasing the fish',
+'GAGA\'ya bas: yosunu al':'press BILL: pick up the seaweed','yosuna yüzüyor':'swimming to the seaweed','suda dinleniyor':'resting on the water','havalanıyor':'taking off','GAGA\'ya bas: eşini selamla':'press BILL: greet your mate','kuluçkada; martı yaklaşınca GAGA\'ya bas':'incubating; press BILL when the gull comes close','yuvada tünüyor':'perched on the nest','dinleniyor':'resting',
+'Yardımcı seni yuvaya kondurdu.':'Assist landed you on the nest.','Yatık açıyla karın üstü düştün. Dalış formun ve gücün düştü; daha dik dal.':'You hit the water flat on your belly. Your dive form and power dropped; plunge more steeply.',
+'Kanatların kapanmadan suya çarptın. Dalışa daha yüksekten başla.':'You hit the water before your wings were folded. Start the plunge from higher up.',
+'Boş çıktın. Dalış formun ve gücün düştü. Sürünün tam üstünden, rüzgârı hesaba katarak dal.':'You came up empty. Your dive form and power dropped. Plunge from right above the shoal, allowing for the wind.',
+'Gücün hızlı uçuşa yetmiyor.':'You do not have enough power for fast flight.','Dalga üstü süzülüş: rüzgârlı havada dalgaların hemen üstünde kanat çırpmadan yol alırsın.':'Wave gliding: in windy weather you can travel just above the waves without flapping.',
+'Gücün tükendi. Süzül, suya ya da kayalığa kon ve dinlen.':'You are out of power. Glide, land on the water or the cliff, and rest.','Karşı rüzgâr güçlü. Dalgalara yakın uç: rüzgâr su yüzeyinde zayıflar, daha hızlı yol alırsın.':'The headwind is strong. Fly close to the waves: the wind is weaker at the surface and you will make better speed.',
+'Dalıştan vazgeçtin.':'You pulled out of the plunge.','Kayalığa çarptın. Gücün azaldı.':'You hit the cliff. Your power dropped.','Tekneye çarptın. Gücün azaldı.':'You hit the boat. Your power dropped.','Sert iniş. Konmadan önce yavaşla.':'Hard landing. Slow down before you land.',
+'Tekneye kondun. Burada dinlenebilirsin; tekne seni taşır.':'You landed on the boat. You can rest here; the boat carries you along.','Gücün havalanmaya yetmiyor. Biraz dinlen ya da gagayı rüzgâra çevir.':'You do not have enough power to take off. Rest a little, or turn your bill into the wind.',
+'Kırılan dalga üstünden geçti. Fırtınada suda dinlenmek güç tüketir; kayalığa çık.':'A breaking wave washed over you. Resting on the water in a storm drains power; get onto the cliff.','Açık deniz çok uzak. Koloniye doğru dön.':'The open sea is too far out. Turn back toward the colony.',
+'Kursağın doldu. Yavruya götür.':'Your crop is full. Take it to the chick.','Minke balinası. Sürünün çevresinde beslenirken balıkları yüzeye sıkıştırır; yanındaki sürü daha sığda olur.':'Minke whale. As it feeds around a shoal it drives the fish toward the surface; the shoal beside it sits shallower.',
+'Dikburun köpekbalığı sana yöneldi. Yüzeye çık.':'The porbeagle shark has turned toward you. Surface.','Büyük korsan martı peşinde. Kursağındaki balığı kusturmak istiyor: suya dal, koloniye sığın ya da alçalarak hızlan.':'A great skua is after you. It wants you to throw up the fish in your crop: plunge into the water, shelter in the colony, or dive low to gain speed.',
+'Korsan martı':'Great skua','Korsan martı vazgeçti.':'The skua gave up.','Korsan martı seni sıkıştırdı, kursağındaki balıkları kustun.':'The skua harried you and you threw up the fish in your crop.',
+'Ak kuyruklu kartal havalandı. Suya dal ya da Alçak Ada\'dan hızla uzaklaş.':'The white-tailed eagle has taken off. Plunge into the water or get away from Low Island fast.','Kartal vazgeçti.':'The eagle gave up.','Kartal':'Eagle',
+'Büyük kara sırtlı martı yumurtaya göz dikti. Yanına gelince GAGA ile kov.':'A great black-backed gull has its eye on the egg. When it comes close, chase it off with BILL.','Martı':'Gull','Köpekbalığı':'Shark',
+'Yosun yuvaya eklendi.':'Seaweed added to the nest.','Yavruyu kursağından besledin.':'You fed the chick from your crop.','Eşin de avdan döndü ve yavruyu besledi.':'Your mate also returned from fishing and fed the chick.',
+'uskumru':'mackerel','ringa':'herring','kum balığı':'sandeel',' sürüsü · ':' shoal · ',' m derinde':' m deep','Yosun':'Seaweed','Yuvan':'Your nest','Hedef':'Target','Fener':'Lighthouse',
+/* hava */
+'Hava açıyor. Rüzgâr hafifledi, dalga düşüyor; balık yüzeye yaklaşacak.':'The weather is clearing. The wind has eased and the swell is dropping; the fish will come closer to the surface.',
+'Rüzgâr düştü, deniz çarşaf gibi. Sürüler yüzeye yakın ama kanat çırpmadan yol alınmaz.':'The wind has dropped and the sea is flat calm. The shoals are near the surface, but you cannot travel without flapping.',
+'Sis bastırıyor. Sürüler ancak yakından seçilir; koloninin sesini dinle.':'Fog is rolling in. Shoals can only be made out from close by; listen for the sound of the colony.',
+'Rüzgâr sertleşiyor':'The wind is freshening',', gök kapanıyor, yağmur geliyor':', the sky is closing in and rain is coming',', bulutlar çoğalıyor':' and the clouds are building',
+'. Dalga büyüyor, balık derine iniyor; dalgaların üstünde süzülerek güç koru.':'. The swell is growing and the fish are going deeper; save power by gliding over the waves.',
+'Gök kararıyor, fırtına geliyor. Uçmak ve sudan kalkmak çok güç tüketir, dalış sapar; kayalıkta dinlenmek en güvenlisi.':'The sky is darkening and a storm is coming. Flying and taking off from the water drain a lot of power and plunges drift; resting on the cliff is safest.',
+/* harita */
+'Deniz haritası':'Sea chart','Yakınlaştır':'Zoom in','Tümünü göster':'Show all','Kapat':'Close',
+'Haritaya dokun: oraya hedef işareti koy. Aynı yere yeniden dokun: işareti kaldır. Balık sürüleri yalnızca gördüğün yerde ve gördüğün zamanla işaretlenir.':'Tap the chart to place a target marker there. Tap the same spot again to remove it. Fish shoals are marked only where and when you saw them.',
+'Balıkçı teknesi':'Trawler','Ağ':'Net','Kartal alanı':'Eagle territory','Sümsük Kayası':'Gannet Rock','İğne':'The Needle','Alçak Ada':'Low Island','Fok Kayası':'Seal Rock','Batı Kayalığı':'West Skerry','Sığ su (dalma)':'Shallow water (do not plunge)','Görülen sürü':'Shoal seen','Dönen sümsükler':'Circling gannets',
+/* bitiş sahnesi */
+'Baba':'Father','Geç':'Skip',
+'Bak, gidiyor. Kanatları daha kısa ama yüreği hazır.':'Look, there she goes. Her wings are still short, but her heart is ready.',
+'Güneye yüzecek, sonra uçmayı kendi kendine öğrenecek. Belki bir kış Akdeniz\'e kadar iner.':'She will swim south, then teach herself to fly. Perhaps one winter she will go as far as the Mediterranean.',
+'Oraya gidenler Türkiye kıyılarını anlatır: Ege\'nin suyu cam gibi, balığı bol.':'Those who have been there tell of the coasts of Türkiye: the Aegean is clear as glass and full of fish.',
+'İstanbul Boğazı\'nda iki kıtanın arasından geçersin. Sonbaharda gökyüzü leyleklerle, kartallarla dolar.':'At the Bosphorus in Istanbul you pass between two continents. In autumn the sky fills with storks and eagles.',
+'Orada insanlar kuşları sever. Martıya simit atar, leyleğe yuva için direk bırakırlar.':'People there love birds. They toss simit to the gulls and leave poles for the storks to nest on.',
+'Üç yanı deniz, beş yüze yakın kuş türü. Yolun düşerse bizden selam söyle, evlat.':'Sea on three sides and nearly five hundred kinds of birds. If your road leads there, give them our greetings, little one.',
+'Güle güle. Rüzgârın hep arkandan essin.':'Farewell. May the wind always be at your back.',
+'3B kütüphanesi yüklenemedi. Bağlantını kontrol edip sayfayı yeniden aç.':'The 3D library could not be loaded. Check your connection and reload the page.',
+'Sümsük Kuşu: Kayalığın Dalgıcı':'Northern Gannet: Diver of the Sea Cliff'
+};
+let LANG='tr';try{const sv=localStorage.getItem('sumsuk-dil');LANG=sv==='en'||sv==='tr'?sv:(/^tr/i.test(navigator.language||'tr')?'tr':'en');}catch(e){}
+const L=s=>LANG==='en'&&typeof s==='string'&&EN[s]!==undefined?EN[s]:s;
+/* yüzde ve ondalık yazımı dile göre: "Güç %80" / "Power 80%", "1,2" / "1.2" */
+const pct=(k,v,sep)=>LANG==='en'?L(k)+(sep||' ')+v+'%':k+(sep||' ')+'%'+v,dec=s=>LANG==='en'?s:s.replace('.',',');
+/* sayfadaki metin düğümlerini çevirir; ters sözlük sayesinde İngilizceden Türkçeye de döner */
+const TRV={};for(const k in EN)TRV[EN[k]]=k;
+function trn(root){const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT),D=LANG==='en'?EN:TRV;let n;while((n=w.nextNode())){const pn=n.parentNode&&n.parentNode.nodeName;if(pn==='SCRIPT'||pn==='STYLE')continue;
+    const k=n.nodeValue.replace(/\s+/g,' ').trim();if(k&&D[k]!==undefined)n.nodeValue=D[k];}}
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('start').querySelector('p').textContent='3B kütüphanesi yüklenemedi. Bağlantını kontrol edip sayfayı yeniden aç.';return;}
+if(!window.THREE){$('start').querySelector('p').textContent=L('3B kütüphanesi yüklenemedi. Bağlantını kontrol edip sayfayı yeniden aç.');return;}
 const V3=THREE.Vector3,PI=Math.PI,sin=Math.sin,cos=Math.cos,hyp=Math.hypot;
 let seed=41072;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const rr=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -677,24 +788,24 @@ const bird=makeGannet(ADULT,true);scene.add(bird.g);bird.inner.add(heldWeed);hel
 const P={pos:new V3(60,28,150),vel:new V3(),yaw:0.4,pitch:0,speed:13,st:'air',fold:0,roll:0,tp:true,ph:0,run:0,stun:0,cd:0,pt:0,uT:0,caught:0,stroke:0,bump:0};
 const STG=[['Dalarak karnını doyur','balık',5],['Kolonideki yuva çıkıntına dön','',0],['Eşini gaga tokuşturarak selamla','',0],['Yuvaya yosun taşı','yosun',4],['Kuluçka nöbeti: yumurtayı koru','',0],['Yavruyu besle','lokma',8],['Serbest dolaş','',0]];
 let toastT=0;
-function toast(s,d){$('toast').textContent=s;$('toast').classList.add('on');toastT=d||4.5;}
+function toast(s,d){$('toast').textContent=L(s);$('toast').classList.add('on');toastT=d||4.5;}
 const fwd=new V3(),tmp=new V3(),tmp2=new V3(),sg={x:0,z:0};
 function fwdOf(yaw,pitch,out){const c=cos(pitch);return out.set(-sin(yaw)*c,sin(pitch),-cos(yaw)*c);}
 function bofor(){return Math.round(Math.pow(WX.spd/0.836,2/3));}
 function windRel(){const hx=-sin(P.yaw),hz=-cos(P.yaw),l=hyp(WX.x,WX.z)||1,d=(hx*WX.x+hz*WX.z)/l,c=(hx*WX.z-hz*WX.x)/l;return d<-0.6?'karşıdan':d>0.6?'arkadan':c>0?'soldan':'sağdan';}
 function headwind(){return -(-sin(P.yaw)*WX.x-cos(P.yaw)*WX.z);}
-function phaseName(){const el=sin((tod-0.25)*6.2832);return(dayF<0.3?'Gece':el<0.22?(tod<0.5?'Şafak':'Akşam'):el>0.8?'Öğle':tod<0.5?'Sabah':'İkindi')+(WX.rain>0.4?(WX.spd>13?' · fırtına':' · yağmur'):WX.ov>0.6?' · kapalı':'')+(WX.fog>0.4?' · sis':'');}
+function phaseName(){const el=sin((tod-0.25)*6.2832);return L(dayF<0.3?'Gece':el<0.22?(tod<0.5?'Şafak':'Akşam'):el>0.8?'Öğle':tod<0.5?'Sabah':'İkindi')+L(WX.rain>0.4?(WX.spd>13?' · fırtına':' · yağmur'):WX.ov>0.6?' · kapalı':'')+L(WX.fog>0.4?' · sis':'');}
 function chip(t,c){return'<div class="sb-chip'+(c?' '+c:'')+'">'+t+'</div>';}
-function hud(){const s=STG[stage];$('objT').textContent=s[0];
-  $('objP').textContent=stage===2?'Selam: %'+Math.round(clamp(greet,0,1)*100):stage===4?'Kuluçka: %'+Math.round(clamp(incub,0,1)*100):s[2]?prog+' / '+s[2]+' '+s[1]:'';
+function hud(){const s=STG[stage];$('objT').textContent=L(s[0]);
+  $('objP').textContent=stage===2?pct('Selam',Math.round(clamp(greet,0,1)*100),': '):stage===4?pct('Kuluçka',Math.round(clamp(incub,0,1)*100),': '):s[2]?prog+' / '+s[2]+' '+L(s[1]):'';
   $('clock').textContent=phaseName();$('en').style.width=clamp(energy,0,100)+'%';$('enBar').classList.toggle('low',energy<25);
   const u=P.st==='under';$('brBar').classList.toggle('hidden',!u);if(u){$('br').style.width=clamp(breath/breathMax,0,1)*100+'%';$('brBar').classList.toggle('low',breath<2);}
-  const sea=wave(P.pos.x,P.pos.z);$('alt').textContent=u?'Derinlik '+Math.max(0,sea-P.pos.y).toFixed(1).replace('.',',')+' m':Math.max(0,Math.round(P.pos.y-Math.max(sea,0)))+' m · '+Math.round((P.st==='air'||P.st==='plunge'?hyp(P.vel.x,P.vel.z):P.speed)*3.6)+' km/sa';
+  const sea=wave(P.pos.x,P.pos.z);$('alt').textContent=u?L('Derinlik ')+dec(Math.max(0,sea-P.pos.y).toFixed(1))+' m':Math.max(0,Math.round(P.pos.y-Math.max(sea,0)))+' m · '+Math.round((P.st==='air'||P.st==='plunge'?hyp(P.vel.x,P.vel.z):P.speed)*3.6)+L(' km/sa');
   const lv=$('lives').children;for(let i=0;i<3;i++)lv[i].classList.toggle('off',i>=lives);
-  let h=chip('Güç %'+Math.round(power),power<30?'bad':'ok')+chip('Dalış formu %'+Math.round(form),form<50?'bad':'')+chip('Rüzgâr '+bofor()+' bofor · '+windRel(),WX.spd>13?'bad':'')+chip('Dalga '+(WX.A*2).toFixed(1).replace('.',',')+' m',WX.A>1.6?'bad':'');
-  if(assist)h+=chip('Yardımcı: '+(ASM||'bekliyor'),'ok');if(wet>12)h+=chip('Islaklık %'+Math.round(wet),wet>60?'bad':'');if(stage===5||crop)h+=chip('Kursak '+crop+' / 3','ok');if(carryWeed)h+=chip('Gagada yosun','ok');
+  let h=chip(pct('Güç',Math.round(power)),power<30?'bad':'ok')+chip(pct('Dalış formu',Math.round(form)),form<50?'bad':'')+chip(L('Rüzgâr ')+bofor()+L(' bofor · ')+L(windRel()),WX.spd>13?'bad':'')+chip(L('Dalga ')+dec((WX.A*2).toFixed(1))+' m',WX.A>1.6?'bad':'');
+  if(assist)h+=chip(L('Yardımcı: ')+L(ASM||'bekliyor'),'ok');if(wet>12)h+=chip(pct('Islaklık',Math.round(wet)),wet>60?'bad':'');if(stage===5||crop)h+=chip(L('Kursak ')+crop+' / 3','ok');if(carryWeed)h+=chip(L('Gagada yosun'),'ok');
   $('chips').innerHTML=h;
-  const a=$('bAct');a.textContent=P.st==='air'||P.st==='plunge'?'DAL':u?'KULAÇ':'GAGA';}
+  const a=$('bAct');a.textContent=P.st==='air'||P.st==='plunge'?L('DAL'):u?L('KULAÇ'):L('GAGA');}
 function nestLook(){mound.scale.setScalar(stage<3?0.55:stage===3?0.6+0.1*prog:1);egg.visible=stage===4;chick.visible=stage===5;chick.scale.setScalar(0.6+0.07*prog);fledg.g.visible=stage===6&&cut;}
 function setStage(n){stage=n;prog=0;
   if(n===1)toast('Karnın doydu. Şimdi kolonideki yuva çıkıntına dön: işaretli çıkıntıya yavaşça kon.',7);
@@ -704,17 +815,17 @@ function setStage(n){stage=n;prog=0;
   if(n===5){toast('Kırk dört gün sonra yumurta çatladı. Balık yakala, kursağında biriktir ve yavruya getir. Korsan martıya dikkat.',8);sfx.call();MATE.feed=70;}
   if(n===6){startCut();return;}
   nestLook();hud();}
-function win(){sfx.win();$('endT').textContent='Yavru denize atladı';$('endL').textContent='Sezon başarıyla tamamlandı';
-  $('endP').textContent='Doksan günlük ergen sümsük kayalıktan kendini bıraktı ve güneye doğru yüzmeye başladı. Sen ve eşin de kışı açık denizde geçireceksiniz; baharda aynı çıkıntıda buluşacaksınız.';
+function win(){sfx.win();$('endT').textContent=L('Yavru denize atladı');$('endL').textContent=L('Sezon başarıyla tamamlandı');
+  $('endP').textContent=L('Doksan günlük ergen sümsük kayalıktan kendini bıraktı ve güneye doğru yüzmeye başladı. Sen ve eşin de kışı açık denizde geçireceksiniz; baharda aynı çıkıntıda buluşacaksınız.');
   sumFill();$('roam').classList.remove('hidden');$('end').classList.remove('hidden');over=true;releaseLock();}
 function sumFill(){const m=Math.floor(time/60),s=Math.floor(time%60);
-  $('endS').innerHTML='<span>Yakalanan balık</span><b>'+stats.fish+'</b><span>Dalış</span><b>'+stats.dives+'</b><span>Başarısız dalış</span><b>'+stats.fails+'</b><span>Atlatılan avcı</span><b>'+stats.dodges+'</b><span>Kalan can</span><b>'+lives+' / 3</b><span>Süre</span><b>'+m+' dk '+(s<10?'0':'')+s+' sn</b>';}
+  $('endS').innerHTML='<span>Yakalanan balık</span><b>'+stats.fish+'</b><span>Dalış</span><b>'+stats.dives+'</b><span>Başarısız dalış</span><b>'+stats.fails+'</b><span>Atlatılan avcı</span><b>'+stats.dodges+'</b><span>Kalan can</span><b>'+lives+' / 3</b><span>Süre</span><b>'+m+L(' dk ')+(s<10?'0':'')+s+L(' sn')+'</b>';trn($('endS'));}
 const CAUSE={shark:['Köpekbalığı yakaladı','Dikburun köpekbalığı seni su altında yakaladı. Su altında uzun kalma; köpekbalığı yönelince hemen yüzeye çık.'],shallow:['Sığ suya daldın','Sığ suya daldın ve dibe çarptın. Kıyıdan uzakta, koyu renkli derin suya dal.'],crash:['Kayaya çarptın','Dalışta karaya çarptın. Dalmadan önce altında su olduğundan emin ol.'],
   net:['Balıkçı ağına takıldın','Ağa takıldın, güçlükle kurtuldun. Teknenin arkasındaki turuncu şamandıralardan uzak dal.'],eagle:['Kartal seni yakaladı','Ak kuyruklu kartalın pençesinden kurtuldun. Alçak Ada çevresinde suya dal ya da hızla uzaklaş.'],
   gull:['Martı yumurtayı kaptı','Martı yumurtaya uzandı, onu güçlükle kovdun. Kuluçkada yuvadan ayrılma.'],hunger:['Açlıktan bitkin düştün','Açlıktan bitkin düştün. Hemen bir balık sürüsü bul.'],
   drown:['Su altında çok kaldın','Nefesin tükendi. Nefes çubuğu bitmeden yüzeye dön.']};
-function gameOver(c){over=true;$('endT').textContent='Sezon burada bitti';$('endL').textContent=CAUSE[c][0];
-  $('endP').textContent='Rüzgârı ve dalgayı izle: fırtınada kayalıkta dinlen, dalışlarını yüksekten ve dik yap, gücün azalınca suda ya da çıkıntıda toparlan.';
+function gameOver(c){over=true;$('endT').textContent=L('Sezon burada bitti');$('endL').textContent=L(CAUSE[c][0]);
+  $('endP').textContent=L('Rüzgârı ve dalgayı izle: fırtınada kayalıkta dinlen, dalışlarını yüksekten ve dik yap, gücün azalınca suda ya da çıkıntıda toparlan.');
   sumFill();$('roam').classList.add('hidden');$('end').classList.remove('hidden');$('alarm').classList.remove('on');releaseLock();}
 function hurt(c){if(invuln>0||over)return;lives--;invuln=4;sfx.hurt();$('flash').style.transition='none';$('flash').style.opacity=0.6;requestAnimationFrame(()=>{$('flash').style.transition='opacity .6s';$('flash').style.opacity=0;});
   if(lives<=0){hud();gameOver(c);return;}toast(CAUSE[c][1],6);hud();}
@@ -730,25 +841,25 @@ const KDEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',flap:'Space',fast:'Sh
 const KNAME={up:'Yüksel; suda ve karada ileri',down:'Alçal',left:'Sola dön',right:'Sağa dön',flap:'Kanat çırp, havalan, kulaç at',fast:'Hızlı uç (gücü çabuk bitirir)',act:'Dalış ve gagalama',view:'Bakışı değiştir',map:'Harita',assist:'Yardımcı',pause:'Durdur ve devam et'};
 const KM=Object.assign({},KDEF),KL={};
 function codeLabel(c){const m=/^Key(.)$/.exec(c)||/^Digit(.)$/.exec(c);if(m)return m[1];const T={Space:'Boşluk',ShiftLeft:'Sol Shift',ShiftRight:'Sağ Shift',ControlLeft:'Sol Ctrl',ControlRight:'Sağ Ctrl',AltLeft:'Sol Alt',AltRight:'Sağ Alt',Enter:'Enter',Tab:'Tab',Backspace:'Geri sil',CapsLock:'Caps Lock'};
-  if(T[c])return T[c];const n=/^Numpad(.+)$/.exec(c);return n?'Sayı '+n[1]:c;}
+  if(T[c])return L(T[c]);const n=/^Numpad(.+)$/.exec(c);return n?L('Sayı ')+n[1]:c;}
 try{const sv=JSON.parse(localStorage.getItem('sumsuk-tuslar')||'null');if(sv&&sv.m)for(const k in KDEF)if(typeof sv.m[k]==='string'){KM[k]=sv.m[k];if(sv.l&&typeof sv.l[k]==='string')KL[k]=sv.l[k];}}catch(e){}
 function keyText(a){return KL[a]||codeLabel(KM[a]);}
 function saveKeys(){try{localStorage.setItem('sumsuk-tuslar',JSON.stringify({m:KM,l:KL}));}catch(e){}}
-function renderKeys(){let h='';for(const a in KDEF)h+='<span>'+KNAME[a]+'</span><button class="sb-kbtn'+(capAct===a?' wait':'')+'" type="button" data-a="'+a+'">'+(capAct===a?'Bir tuşa bas':keyText(a))+'</button>';$('keyList').innerHTML=h;
-  $('keysDesk').innerHTML='<b>'+keyText('left')+' '+keyText('right')+'</b><span>Sağa sola dön (ok tuşları da olur)</span><b>'+keyText('up')+' '+keyText('down')+'</b><span>Yüksel ve alçal; suda ve karada ileri yürü</span><b>Fare</b><span>Etrafına bak, yön ver (tıkla ya da sürükle)</span><b>'+keyText('flap')+'</b><span>Basılı tut: kanat çırp. Bırak: süzül. Suda: havalan, su altında: kulaç</span><b>'+keyText('act')+' / sol tık</b><span>Havada dalış; karada ve suda gagala</span><b>'+keyText('view')+'</b><span>Kuşu arkadan izle ya da onun gözünden bak</span><b>'+keyText('map')+'</b><span>Harita</span><b>'+keyText('assist')+'</b><span>Yardımcı: kuş hedefe kendisi uçar, dalışı hizalar, balığı kovalar, yuvaya konar</span><b>'+keyText('pause')+' / Esc</b><span>Durdur ve devam et</span>';
-  $('pauseL').textContent=isTouch?'Hazır olduğunda devam et':'Devam etmek için '+keyText('pause')+' ya da Esc';}
+function renderKeys(){let h='';for(const a in KDEF)h+='<span>'+KNAME[a]+'</span><button class="sb-kbtn'+(capAct===a?' wait':'')+'" type="button" data-a="'+a+'">'+(capAct===a?'Bir tuşa bas':keyText(a))+'</button>';$('keyList').innerHTML=h;trn($('keyList'));
+  $('keysDesk').innerHTML='<b>'+keyText('left')+' '+keyText('right')+'</b><span>Sağa sola dön (ok tuşları da olur)</span><b>'+keyText('up')+' '+keyText('down')+'</b><span>Yüksel ve alçal; suda ve karada ileri yürü</span><b>Fare</b><span>Etrafına bak, yön ver (tıkla ya da sürükle)</span><b>'+keyText('flap')+'</b><span>Basılı tut: kanat çırp. Bırak: süzül. Suda: havalan, su altında: kulaç</span><b>'+keyText('act')+L(' / sol tık')+'</b><span>Havada dalış; karada ve suda gagala</span><b>'+keyText('view')+'</b><span>Kuşu arkadan izle ya da onun gözünden bak</span><b>'+keyText('map')+'</b><span>Harita</span><b>'+keyText('assist')+'</b><span>Yardımcı: kuş hedefe kendisi uçar, dalışı hizalar, balığı kovalar, yuvaya konar</span><b>'+keyText('pause')+' / Esc</b><span>Durdur ve devam et</span>';trn($('keysDesk'));
+  $('pauseL').textContent=isTouch?L('Hazır olduğunda devam et'):L('Devam etmek için ')+keyText('pause')+L(' ya da Esc');}
 function captureKey(e){e.preventDefault();e.stopPropagation();const a=capAct,c=e.code;
   if(c==='Escape'){capAct=null;renderKeys();return;}
-  if(c.indexOf('Arrow')===0||c.indexOf('Meta')===0||c==='F5'||c==='F11'||c==='F12'){$('keysHint').textContent='Bu tuş atanamaz: ok tuşları yön için ayrılmış, sistem tuşları da kullanılamaz. Başka bir tuşa bas ya da Esc ile vazgeç.';return;}
+  if(c.indexOf('Arrow')===0||c.indexOf('Meta')===0||c==='F5'||c==='F11'||c==='F12'){$('keysHint').textContent=L('Bu tuş atanamaz: ok tuşları yön için ayrılmış, sistem tuşları da kullanılamaz. Başka bir tuşa bas ya da Esc ile vazgeç.');return;}
   for(const o in KM)if(o!==a&&KM[o]===c){KM[o]=KM[a];if(KL[a])KL[o]=KL[a];else delete KL[o];}
   KM[a]=c;const k=e.key||'';if(k.length===1&&k!==' ')KL[a]=k.toLocaleUpperCase('tr-TR');else delete KL[a];
-  capAct=null;saveKeys();renderKeys();$('keysHint').textContent='Ok tuşları her zaman yön verir. Fare etrafa bakar; sol tık dalış ve gagalamadır. Esc seçimi iptal eder.';}
+  capAct=null;saveKeys();renderKeys();$('keysHint').textContent=L('Ok tuşları her zaman yön verir. Fare etrafa bakar; sol tık dalış ve gagalamadır. Esc seçimi iptal eder.');}
 $('keyList').addEventListener('click',e=>{const b=e.target.closest('.sb-kbtn');if(!b)return;capAct=capAct===b.dataset.a?null:b.dataset.a;renderKeys();});
 function openKeys(){capAct=null;renderKeys();$('keys').classList.remove('hidden');}
 $('keysFromStart').addEventListener('click',openKeys);$('keysFromPause').addEventListener('click',openKeys);
 $('keysOk').addEventListener('click',()=>{capAct=null;$('keys').classList.add('hidden');renderKeys();});
 $('keysReset').addEventListener('click',()=>{for(const k in KDEF){KM[k]=KDEF[k];delete KL[k];}capAct=null;saveKeys();renderKeys();});
-function setPaused(v){if(!started||over||mapOpen)return;paused=v;$('pause').classList.toggle('hidden',!v);$('bPause').textContent=v?'Devam et':'Durdur';for(const k in keys)keys[k]=false;btnFlap=false;
+function setPaused(v){if(!started||over||mapOpen)return;paused=v;$('pause').classList.toggle('hidden',!v);$('bPause').textContent=v?L('Devam et'):L('Durdur');for(const k in keys)keys[k]=false;btnFlap=false;
   if(MG)MG.gain.value=v||muted?0:0.6;if(v)releaseLock();else{$('keys').classList.add('hidden');capAct=null;last=performance.now();if(!isTouch)tryLock();}}
 $('bPause').addEventListener('click',e=>{e.stopPropagation();setPaused(!paused);});$('resume').addEventListener('click',()=>setPaused(false));
 $('restart').addEventListener('click',()=>{setPaused(false);reset();});
@@ -789,10 +900,10 @@ document.addEventListener('pointerlockchange',()=>{if(!locked()&&!isTouch&&start
 window.addEventListener('keyup',e=>{keys[e.code]=false;});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;btnFlap=false;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-$('mute').addEventListener('click',()=>{audioInit();muted=!muted;if(MG)MG.gain.value=muted?0:0.6;$('mute').textContent=muted?'Ses kapalı':'Ses açık';});
-function setView(tp){P.tp=tp;$('bView').textContent=tp?'Bakış: arkadan':'Bakış: gözden';}
+$('mute').addEventListener('click',()=>{audioInit();muted=!muted;if(MG)MG.gain.value=muted?0:0.6;$('mute').textContent=muted?L('Ses kapalı'):L('Ses açık');});
+function setView(tp){P.tp=tp;$('bView').textContent=tp?L('Bakış: arkadan'):L('Bakış: gözden');}
 $('bView').addEventListener('click',()=>setView(!P.tp));
-function setAssist(v){assist=v;AFL=false;ASM='';$('bAssist').textContent=v?'Yardımcı: açık':'Yardımcı: kapalı';$('bAssist').classList.toggle('on',v);if(started)toast(v?'Yardımcı açık: kuş hedefe kendisi uçar. DAL ve GAGA sende; yön verirsen kontrol sana geçer.':'Yardımcı kapalı: kontrol tümüyle sende.',5);hud();}
+function setAssist(v){assist=v;AFL=false;ASM='';$('bAssist').textContent=v?L('Yardımcı: açık'):L('Yardımcı: kapalı');$('bAssist').classList.toggle('on',v);if(started)toast(v?'Yardımcı açık: kuş hedefe kendisi uçar. DAL ve GAGA sende; yön verirsen kontrol sana geçer.':'Yardımcı kapalı: kontrol tümüyle sende.',5);hud();}
 $('bAssist').addEventListener('click',e=>{e.stopPropagation();setAssist(!assist);});
 $('go').addEventListener('click',()=>{audioInit();$('start').classList.add('hidden');$('hud').classList.remove('hidden');if(isTouch)$('touch').classList.remove('hidden');else tryLock();started=true;reset();sfx.call();});
 $('again').addEventListener('click',()=>{reset();if(!isTouch)tryLock();});
@@ -870,7 +981,7 @@ function enterWater(plunge){const sea=wave(P.pos.x,P.pos.z),depth=sea-th(P.pos.x
   splash(P.pos.x,P.pos.z,true);sfx.splash();wet=Math.min(100,wet+35);puff(P.pos.x,P.pos.y-0.5,P.pos.z,24,1.5,-2,3,1.6);}
 function surface(){const sea=wave(P.pos.x,P.pos.z);P.st='water';P.pos.y=sea;P.speed=0;P.run=0;P.pitch=0;splash(P.pos.x,P.pos.z,false);sfx.plop();
   if(P.caught===0){form=Math.max(30,form-7);power=Math.max(0,power-8);stats.fails++;toast('Boş çıktın. Dalış formun ve gücün düştü. Sürünün tam üstünden, rüzgârı hesaba katarak dal.',5);}
-  else{form=Math.min(100,form+5*P.caught);toast(P.caught+' balık yakaladın. Dalış formun yükseldi.',3);}hud();}
+  else{form=Math.min(100,form+5*P.caught);toast(LANG==='en'?'You caught '+P.caught+' fish. Your dive form improved.':P.caught+' balık yakaladın. Dalış formun yükseldi.',3);}hud();}
 function updPlayer(dt){
   if(joyId===null){inp.mx=(keys[KM.right]||keys.ArrowRight?1:0)-(keys[KM.left]||keys.ArrowLeft?1:0);inp.mz=(keys[KM.up]||keys.ArrowUp?1:0)-(keys[KM.down]||keys.ArrowDown?1:0);}
   if(P.st==='land')ALT+=dt;else ALT=0;if(assist&&P.stun<=0)assistStep(dt);else{AFL=false;ASM='';}
@@ -1047,7 +1158,7 @@ function updFoes(dt){const p=P.pos;let danger=null,dname='';
     if(P.st==='under'||(P.st==='land'&&hyp(p.x,p.z)<120)||SKU.t<=0||crop===0){SKU.on=false;SKU.cool=45;SKU.out=6;if(crop>0){stats.dodges++;toast('Korsan martı vazgeçti.',3);}}
     else if(d<1.5){crop=0;stats.robbed++;SKU.on=false;SKU.cool=60;SKU.out=6;sfx.skua();power=Math.max(0,power-8);toast('Korsan martı seni sıkıştırdı, kursağındaki balıkları kustun.',5);hud();}}
   /* ak kuyruklu kartal */
-  const L=ISL[2],dI=hyp(p.x-L.x,p.z-L.z);
+  const LI=ISL[2],dI=hyp(p.x-LI.x,p.z-LI.z);
   if(EAG.st==='perch'){EAG.t-=dt;eagleB.g.position.copy(EAGLEHOME);eagleB.g.rotation.set(0.7,EAG.yaw,0);pose(eagleB,1,0,0,1);
     if(started&&!over&&EAG.t<=0&&dI<150&&p.y<28&&P.st!=='under'&&invuln<=0&&dayF>0.3){EAG.st='hunt';EAG.pos.copy(EAGLEHOME);EAG.lost=0;sfx.eagle();toast('Ak kuyruklu kartal havalandı. Suya dal ya da Alçak Ada\'dan hızla uzaklaş.',6);}}
   else if(EAG.st==='hunt'){const d=flyTo(EAG,p,16.6,dt,eagleB);danger=EAG.pos;dname='Kartal';
@@ -1084,11 +1195,11 @@ const mv=new V3();
 function mark(el,pos,label){if(!pos||!started||over||cut){el.classList.add('hidden');return;}
   mv.copy(pos).project(camera);const W=innerWidth,H=innerHeight;let x=(mv.x*0.5+0.5)*W,y=(-mv.y*0.5+0.5)*H;
   if(mv.z>1){x=W-x;y=H-36;}x=clamp(x,116,W-116);y=clamp(y,215,H-170);
-  el.classList.remove('hidden');el.style.transform='translate('+x+'px,'+(y-7)+'px) translateX(-50%)';el.lastElementChild.textContent=label+' · '+Math.round(pos.distanceTo(P.pos))+' m';}
+  el.classList.remove('hidden');el.style.transform='translate('+x+'px,'+(y-7)+'px) translateX(-50%)';el.lastElementChild.textContent=L(label)+' · '+Math.round(pos.distanceTo(P.pos))+' m';}
 const mp=new V3(),mp2=new V3(),mp3=new V3();let WAYP=null;
 function updMarks(){const p=P.pos;let o=null,l='';
   if((stage===0||stage===5&&crop<3||stage===6)&&dayF>0.3){const range=440*(1-0.5*WX.rain)*(1-0.8*WX.fog)*(WX.A>1.6?0.7:1)*(p.y>12?1:0.3);let bd=range;
-    for(const s of SHO){const d=hyp(s.x-p.x,s.z-p.z);if(d<range){s.seenT=time;s.seenX=s.x;s.seenZ=s.z;}if(d<bd){bd=d;o=mp.set(s.x,wave(s.x,s.z)-(P.st==='under'?s.d:0),s.z);l=FT[s.type].n+' sürüsü · '+Math.round(s.d)+' m derinde';}}}
+    for(const s of SHO){const d=hyp(s.x-p.x,s.z-p.z);if(d<range){s.seenT=time;s.seenX=s.x;s.seenZ=s.z;}if(d<bd){bd=d;o=mp.set(s.x,wave(s.x,s.z)-(P.st==='under'?s.d:0),s.z);l=L(FT[s.type].n)+L(' sürüsü · ')+Math.round(s.d)+L(' m derinde');}}}
   if(stage===3&&!carryWeed){let bd=1e9;for(const w of weeds){if(!w.alive)continue;const d=hyp(w.x-p.x,w.z-p.z);if(d<bd){bd=d;o=mp.set(w.x,0.3,w.z);l='Yosun';}}}
   mark($('mk0'),o,l);
   const home=stage>=1&&stage<=5&&!(stage===3&&!carryWeed)&&!(stage===5&&crop===0);
@@ -1111,7 +1222,7 @@ function newWeather(){const r=Math.random(),night=dayF<0.3;
   if(WX.kind==='gale'||WX.kind==='fog'){WX.kind='breeze';WX.spdT=rr(5,7.5);WX.rainT=0;WX.fogT=0;WX.ovT=rr(0.05,0.3);WX.t=rr(70,110);toast('Hava açıyor. Rüzgâr hafifledi, dalga düşüyor; balık yüzeye yaklaşacak.',6);}
   else if(r<0.2){WX.kind='calm';WX.spdT=rr(1.5,3);WX.rainT=0;WX.fogT=0;WX.ovT=rr(0,0.2);WX.t=rr(50,80);toast('Rüzgâr düştü, deniz çarşaf gibi. Sürüler yüzeye yakın ama kanat çırpmadan yol alınmaz.',6);}
   else if(r<0.36&&!night){WX.kind='fog';WX.spdT=rr(1.5,3);WX.rainT=0;WX.fogT=1;WX.ovT=0.55;WX.t=rr(45,65);toast('Sis bastırıyor. Sürüler ancak yakından seçilir; koloninin sesini dinle.',6);}
-  else if(r<0.66){WX.kind='fresh';WX.spdT=rr(9.5,12.5);WX.rainT=Math.random()<0.4?0.6:0;WX.fogT=0;WX.ovT=WX.rainT?0.9:rr(0.4,0.6);WX.t=rr(60,90);toast('Rüzgâr sertleşiyor'+(WX.rainT?', gök kapanıyor, yağmur geliyor':', bulutlar çoğalıyor')+'. Dalga büyüyor, balık derine iniyor; dalgaların üstünde süzülerek güç koru.',7);}
+  else if(r<0.66){WX.kind='fresh';WX.spdT=rr(9.5,12.5);WX.rainT=Math.random()<0.4?0.6:0;WX.fogT=0;WX.ovT=WX.rainT?0.9:rr(0.4,0.6);WX.t=rr(60,90);toast(L('Rüzgâr sertleşiyor')+L(WX.rainT?', gök kapanıyor, yağmur geliyor':', bulutlar çoğalıyor')+L('. Dalga büyüyor, balık derine iniyor; dalgaların üstünde süzülerek güç koru.'),7);}
   else{WX.kind='gale';WX.spdT=rr(16,19);WX.rainT=1;WX.fogT=0;WX.ovT=1;WX.t=rr(55,80);toast('Gök kararıyor, fırtına geliyor. Uçmak ve sudan kalkmak çok güç tüketir, dalış sapar; kayalıkta dinlenmek en güvenlisi.',8);}
   WX.angT=Math.atan2(SW.z,SW.x)+rr(-1.1,1.1);}
 function updEnv(dt){
@@ -1190,15 +1301,15 @@ function buildMapBase(){const c=document.createElement('canvas');c.width=c.heigh
 function drawMap(){const cv=$('mapC'),dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth,Hh=cv.clientHeight;if(!W||!Hh)return;cv.width=W*dpr;cv.height=Hh*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   if(!mapBase)mapBase=buildMapBase();const k=Math.min(W,Hh)/(2*MAPE)*(mapZoom?2.6:1),cx=mapZoom?clamp(P.pos.x,-MAPE+W/2/k,MAPE-W/2/k):0,cz=mapZoom?clamp(P.pos.z,-MAPE+Hh/2/k,MAPE-Hh/2/k):0;mapGeo={x:W/2,y:Hh/2,s:k,cx,cz};const X=x=>W/2+(x-cx)*k,Y=z=>Hh/2+(z-cz)*k,ox=0,oy=0,S=W,SH=Hh;
   g.fillStyle='#cfe2e9';g.fillRect(0,0,W,Hh);g.imageSmoothingEnabled=true;g.drawImage(mapBase,X(-MAPE),Y(-MAPE),2*MAPE*k,2*MAPE*k);
-  const txt=(s,x,y,col,sz,al,font)=>{g.font=(font||'600 ')+(sz||12)+'px Figtree,system-ui,sans-serif';g.textAlign=al||'center';g.lineWidth=3;g.strokeStyle='rgba(245,243,234,.85)';g.strokeText(s,x,y);g.fillStyle=col||'#10181d';g.fillText(s,x,y);};
+  const txt=(s,x,y,col,sz,al,font)=>{s=L(s);g.font=(font||'600 ')+(sz||12)+'px Figtree,system-ui,sans-serif';g.textAlign=al||'center';g.lineWidth=3;g.strokeStyle='rgba(245,243,234,.85)';g.strokeText(s,x,y);g.fillStyle=col||'#10181d';g.fillText(s,x,y);};
   /* oyun alanı sınırı, kartal alanı, tekne rotası ve ağ */
   g.setLineDash([5,5]);g.lineWidth=1.2;g.strokeStyle='rgba(16,24,29,.45)';g.beginPath();g.arc(X(0),Y(0),LIM*k,0,6.283);g.stroke();
-  const L=ISL[2];g.strokeStyle='rgba(200,60,40,.9)';g.fillStyle='rgba(216,69,46,.12)';g.beginPath();g.arc(X(L.x),Y(L.z),150*k,0,6.283);g.fill();g.stroke();
+  const LI=ISL[2];g.strokeStyle='rgba(200,60,40,.9)';g.fillStyle='rgba(216,69,46,.12)';g.beginPath();g.arc(X(LI.x),Y(LI.z),150*k,0,6.283);g.fill();g.stroke();
   g.strokeStyle='rgba(16,24,29,.55)';g.beginPath();g.ellipse(X(BOAT.cx),Y(BOAT.cz),BOAT.rx*k,BOAT.rz*k,0,0,6.283);g.stroke();g.setLineDash([]);
   g.fillStyle='rgba(216,69,46,.35)';g.strokeStyle='#c83c28';g.beginPath();g.arc(X(BOAT.net.x),Y(BOAT.net.z),Math.max(4,12*k),0,6.283);g.fill();g.stroke();
   g.save();g.translate(X(BOAT.x),Y(BOAT.z));g.rotate(-BOAT.yaw);g.fillStyle='#31566b';g.strokeStyle='#10181d';g.lineWidth=1.2;g.beginPath();g.moveTo(0,-8);g.lineTo(4.5,-2);g.lineTo(4.5,7);g.lineTo(-4.5,7);g.lineTo(-4.5,-2);g.closePath();g.fill();g.stroke();g.restore();
   txt('Balıkçı teknesi',X(BOAT.x),Y(BOAT.z)-12,'#10181d',11);txt('Ağ',X(BOAT.net.x),Y(BOAT.net.z)+18,'#a82c1c',11);
-  txt('Kartal alanı',X(L.x),Y(L.z)+150*k+13,'#a82c1c',11);
+  txt('Kartal alanı',X(LI.x),Y(LI.z)+150*k+13,'#a82c1c',11);
   /* yer adları */
   const NM=['Sümsük Kayası','İğne','Alçak Ada','Fok Kayası','Batı Kayalığı'];ISL.forEach((I,i)=>txt(NM[i],X(I.x),Y(I.z)-I.R*k*1.12-6,'#10181d',i===0||i===2?14:12,'center','italic 600 '));
   /* fener ve yuva */
@@ -1209,7 +1320,7 @@ function drawMap(){const cv=$('mapC'),dpr=Math.min(window.devicePixelRatio||1,2)
   /* görülen sürüler: son görüldüğü yerde, zamanla solar */
   for(const s of SHO){if(s.seenT===undefined)continue;const age=time-s.seenT;if(age>300)continue;const al=clamp(1-age/300,0.25,1),x=X(s.seenX),y=Y(s.seenZ);g.globalAlpha=al;
     g.fillStyle='#ecc66f';g.strokeStyle='#10181d';g.lineWidth=1.3;g.beginPath();g.ellipse(x,y,7,3.6,0,0,6.283);g.fill();g.stroke();g.beginPath();g.moveTo(x+6,y);g.lineTo(x+11,y-4);g.lineTo(x+11,y+4);g.closePath();g.fill();g.stroke();
-    txt(FT[s.type].n+(age<20?'':' · '+(age<90?Math.round(age/10)*10+' sn':Math.round(age/60)+' dk')),x,y+15,'#10181d',10);g.globalAlpha=1;}
+    txt(L(FT[s.type].n)+(age<20?'':' · '+(age<90?Math.round(age/10)*10+L(' sn'):Math.round(age/60)+L(' dk'))),x,y+15,'#10181d',10);g.globalAlpha=1;}
   /* şu an görülebilen sümsük toplanmaları */
   if(dayF>0.3)for(const n of npcs){if(n.col||n.st!=='circle')continue;if(hyp(n.pos.x-P.pos.x,n.pos.z-P.pos.z)>520*(1-0.8*WX.fog))continue;g.fillStyle='#f5f3ea';g.strokeStyle='#10181d';g.lineWidth=1;g.beginPath();g.arc(X(n.pos.x),Y(n.pos.z),2.2,0,6.283);g.fill();g.stroke();}
   /* hedef */
@@ -1217,17 +1328,17 @@ function drawMap(){const cv=$('mapC'),dpr=Math.min(window.devicePixelRatio||1,2)
   /* oyuncu: yön oku */
   g.save();g.translate(X(P.pos.x),Y(P.pos.z));g.rotate(-P.yaw);g.fillStyle='#d8452e';g.strokeStyle='#f5f3ea';g.lineWidth=2;g.beginPath();g.moveTo(0,-12);g.lineTo(8,9);g.lineTo(0,4);g.lineTo(-8,9);g.closePath();g.fill();g.stroke();g.restore();
   /* pusula, ölçek, rüzgâr */
-  txt('K',ox+20,oy+22,'#10181d',14);g.strokeStyle='#10181d';g.lineWidth=2;g.beginPath();g.moveTo(ox+20,oy+52);g.lineTo(ox+20,oy+28);g.moveTo(ox+15,oy+35);g.lineTo(ox+20,oy+27);g.lineTo(ox+25,oy+35);g.stroke();
+  txt(LANG==='en'?'N':'K',ox+20,oy+22,'#10181d',14);g.strokeStyle='#10181d';g.lineWidth=2;g.beginPath();g.moveTo(ox+20,oy+52);g.lineTo(ox+20,oy+28);g.moveTo(ox+15,oy+35);g.lineTo(ox+20,oy+27);g.lineTo(ox+25,oy+35);g.stroke();
   {const sl=mapZoom?100:200;g.beginPath();g.moveTo(12,SH-14);g.lineTo(12+sl*k,SH-14);g.moveTo(12,SH-18);g.lineTo(12,SH-10);g.moveTo(12+sl*k,SH-18);g.lineTo(12+sl*k,SH-10);g.stroke();txt(sl+' m',12+sl*k/2,SH-20,'#10181d',11);}
   const wx=ox+S-34,wy=oy+34;g.fillStyle='rgba(245,243,234,.8)';g.beginPath();g.arc(wx,wy,24,0,6.283);g.fill();g.save();g.translate(wx,wy);g.rotate(Math.atan2(WX.z,WX.x)+PI/2);g.strokeStyle='#1f5d73';g.lineWidth=3;g.beginPath();g.moveTo(0,14);g.lineTo(0,-14);g.moveTo(-6,-6);g.lineTo(0,-15);g.lineTo(6,-6);g.stroke();g.restore();
-  txt('Rüzgâr '+bofor()+' bofor',wx+24,wy+40,'#10181d',11,'right');
+  txt(L('Rüzgâr ')+bofor()+L(' bofor'),wx+24,wy+40,'#10181d',11,'right');
   /* açıklama */
   const lg=[['#7eb0c4','Sığ su (dalma)'],['#ecc66f','Görülen sürü'],['#f5f3ea','Dönen sümsükler']];let lx=S-10,ly=SH-12;g.textAlign='right';
   for(let i=lg.length-1;i>=0;i--){txt(lg[i][1],lx-14,ly+4,'#10181d',10.5,'right');g.fillStyle=lg[i][0];g.strokeStyle='#10181d';g.lineWidth=1;g.beginPath();g.arc(lx-5,ly,4,0,6.283);g.fill();g.stroke();ly-=15;}
 }
 function openMap(){if(!started||over||cut)return;mapOpen=true;releaseLock();$('map').classList.remove('hidden');drawMap();}
 function closeMap(){mapOpen=false;$('map').classList.add('hidden');last=performance.now();if(!isTouch&&started&&!over)tryLock();}
-$('bMap').addEventListener('click',e=>{e.stopPropagation();openMap();});$('mapZ').addEventListener('click',()=>{mapZoom=!mapZoom;$('mapZ').textContent=mapZoom?'Tümünü göster':'Yakınlaştır';drawMap();});$('mapX').addEventListener('click',closeMap);
+$('bMap').addEventListener('click',e=>{e.stopPropagation();openMap();});$('mapZ').addEventListener('click',()=>{mapZoom=!mapZoom;$('mapZ').textContent=mapZoom?L('Tümünü göster'):L('Yakınlaştır');drawMap();});$('mapX').addEventListener('click',closeMap);
 $('mapC').addEventListener('pointerdown',e=>{const r=$('mapC').getBoundingClientRect(),x=(e.clientX-r.left-mapGeo.x)/mapGeo.s+mapGeo.cx,z=(e.clientY-r.top-mapGeo.y)/mapGeo.s+mapGeo.cz;if(Math.abs(x)>MAPE||Math.abs(z)>MAPE)return;
   if(WAYP&&hyp(WAYP.x-x,WAYP.z-z)<28)WAYP=null;else if(hyp(x,z)<=LIM)WAYP={x,z};drawMap();});
 
@@ -1255,7 +1366,7 @@ function endCut(){if(!cut)return;cut=false;SK.sun.material.color.copy(LC(0xfff3c
 $('cineSkip').addEventListener('click',e=>{e.stopPropagation();endCut();});
 function updCut(dt){CT+=dt;const t=CT,o=faceYaw(0,0,CO.x,CO.z),e=CFv.e,sub=$('cineSub');
   /* altyazı */
-  let line=null;for(const c of CSUB)if(t>=c[0]&&t<c[1])line=c[2];if(line){if(sub.lastElementChild.textContent!==line)sub.lastElementChild.textContent=line;sub.classList.add('on');}else sub.classList.remove('on');
+  let line=null;for(const c of CSUB)if(t>=c[0]&&t<c[1])line=c[2];if(line){if(sub.lastElementChild.textContent!==line)sub.lastElementChild.textContent=L(line);sub.classList.add('on');}else sub.classList.remove('on');
   /* ergen */
   const f=fledg,T0=9,T1=12.6,TJ=13.8,TD=5.0;let fy=o,fp=0;
   if(t<T0){CF.set(NEST.x,NEST.y+0.16,NEST.z);f.float=false;pose(f,1,0,0,1);}
@@ -1303,7 +1414,13 @@ function step(dt){
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;if(!window.__pause&&!mapOpen&&!paused)step(dt);renderer.render(scene,camera);
   if(started&&!tuned){fpsN++;fpsT+=dt;if(fpsT>4){tuned=true;if(fpsN/fpsT<34){PR=Math.max(1,PR*0.7);renderer.setPixelRatio(PR);sun.castShadow=false;resize();}}}}
 nestLook();
-window.__dbg={WH,SHK,dols,boatTop,get FAST(){return FAST;},startCut,endCut,fledg,CF,CFv,get CT(){return CT;},set CT(v){CT=v;},get cut(){return cut;},setPaused,KM,get paused(){return paused;},setAssist,get asm(){return ASM;},LAMP,beamMat,lampGlow,openMap,closeMap,get WAYP(){return WAYP;},P,MODELS,npcs,JUV,IMM,colonySpots,bird,mate,pose,eagleB,skuaB,gullB,WX,SHO,NEST,SKU,EAG,GUL,BOAT,ISL,weeds,renderer,scene,camera,setStage,step,th,wave,hud,toast,setTod:v=>{tod=v;},set:o=>{if(o.energy!==undefined)energy=o.energy;if(o.power!==undefined)power=o.power;if(o.form!==undefined)form=o.form;if(o.crop!==undefined)crop=o.crop;if(o.wet!==undefined)wet=o.wet;if(o.incub!==undefined)incub=o.incub;},
+/* ---------- dil değiştirme ---------- */
+function setLang(v){LANG=v==='en'?'en':'tr';try{localStorage.setItem('sumsuk-dil',LANG);}catch(e){}document.documentElement.lang=LANG;document.title=L('Sümsük Kuşu: Kayalığın Dalgıcı');trn(document.body);
+  for(const id of['lang1','lang2'])$(id).textContent=LANG==='en'?'Türkçe':'English';
+  $('mute').textContent=L(muted?'Ses kapalı':'Ses açık');$('bView').textContent=L(P.tp?'Bakış: arkadan':'Bakış: gözden');$('bAssist').textContent=L(assist?'Yardımcı: açık':'Yardımcı: kapalı');$('bPause').textContent=L(paused?'Devam et':'Durdur');$('mapZ').textContent=L(mapZoom?'Tümünü göster':'Yakınlaştır');
+  renderKeys();if(started)hud();if(mapOpen)drawMap();}
+$('lang1').addEventListener('click',()=>setLang(LANG==='en'?'tr':'en'));$('lang2').addEventListener('click',()=>setLang(LANG==='en'?'tr':'en'));setLang(LANG);
+window.__dbg={setLang,drawMap,WH,SHK,dols,boatTop,get FAST(){return FAST;},startCut,endCut,fledg,CF,CFv,get CT(){return CT;},set CT(v){CT=v;},get cut(){return cut;},setPaused,KM,get paused(){return paused;},setAssist,get asm(){return ASM;},LAMP,beamMat,lampGlow,openMap,closeMap,get WAYP(){return WAYP;},P,MODELS,npcs,JUV,IMM,colonySpots,bird,mate,pose,eagleB,skuaB,gullB,WX,SHO,NEST,SKU,EAG,GUL,BOAT,ISL,weeds,renderer,scene,camera,setStage,step,th,wave,hud,toast,setTod:v=>{tod=v;},set:o=>{if(o.energy!==undefined)energy=o.energy;if(o.power!==undefined)power=o.power;if(o.form!==undefined)form=o.form;if(o.crop!==undefined)crop=o.crop;if(o.wet!==undefined)wet=o.wet;if(o.incub!==undefined)incub=o.incub;},
   get s(){return{stage,prog,energy,power,form,wet,lives,crop,breath,greet,incub,over,st:P.st,stats};},weather:k=>{WX.kind=k==='gale'?'fresh':'gale';WX.t=0;if(k==='gale'){WX.kind='x';const r=Math.random;Math.random=()=>0.9;newWeather();Math.random=r;}else if(k==='calm'){WX.kind='x';const r=Math.random;Math.random=()=>0.1;newWeather();Math.random=r;}else if(k==='fog'){WX.kind='x';const r=Math.random;Math.random=()=>0.3;newWeather();Math.random=r;}WX.t=120;}};
 requestAnimationFrame(frame);
 })();

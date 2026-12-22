@@ -51,14 +51,10 @@ a:hover>.pic img,a.pic:hover img{transform:scale(1.03)}
 .shelf .vid b{margin-top:10px}
 .shelf .vid small+b{margin-top:4px}
 .shelf i{color:var(--muted);font-size:14px;line-height:1.5;margin-top:2px}
-.games{grid-template-columns:repeat(6,1fr)}
-.game{grid-column:span 2}
-.game:nth-child(-n+2){grid-column:span 3}
+.games{grid-template-columns:repeat(3,1fr)}
 .game .pic{aspect-ratio:16/10}
-.game:nth-child(-n+2) .pic{aspect-ratio:16/9}
-.game:nth-child(-n+2) b{font-size:22px}
 .game img{object-position:left center}
-.game:nth-child(-n+3) img{object-position:50% 50%}
+.game:nth-child(-n+4) img{object-position:50% 50%}
 .vids{grid-template-columns:repeat(4,1fr)}
 .vgrid{grid-template-columns:repeat(3,1fr)}
 .vid .pic{aspect-ratio:16/9}
@@ -75,9 +71,7 @@ a:hover>.pic img,a.pic:hover img{transform:scale(1.03)}
 .gcard small{display:block;margin-top:18px}
 .gcard h2{font-weight:400;font-size:28px;line-height:1.2;margin:4px 0 8px}
 .gcard p{color:var(--muted);margin:0 0 14px;max-width:580px}
-.gcard:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px;align-items:center}
-.gcard:nth-child(3) small{margin-top:0}
-.gcard:nth-child(n+4) img{object-position:left center}
+.gcard:nth-child(n+5) img{object-position:left center}
 .feats{list-style:none;margin:64px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:36px 32px}
 .feats li{border-top:1px solid var(--line);padding-top:16px}
 .feats b{display:block;font-weight:600;font-size:18px;margin-bottom:4px}
@@ -141,13 +135,10 @@ footer{margin:80px var(--pad) 0;padding:22px 0 36px;border-top:1px solid var(--l
   .page{padding-top:40px}
   .shelf{gap:26px 12px}
   .games{grid-template-columns:1fr 1fr}
-  .game,.game:nth-child(-n+2){grid-column:auto}
-  .game:nth-child(3){grid-column:1/-1}
-  .game .pic,.game:nth-child(-n+2) .pic{aspect-ratio:16/10}
   .game:nth-child(-n+2) img{object-position:74% 50%}
-  .game b,.game:nth-child(-n+2) b{font-size:16px}
+  .game b{font-size:16px}
   .shelf small{letter-spacing:.08em}
-  .app,.gcards,.gcard:nth-child(3){grid-template-columns:1fr;gap:18px}
+  .app,.gcards{grid-template-columns:1fr;gap:18px}
   .gcards{gap:44px}
   .gcard h2{font-size:24px}
   .feats,.reels{grid-template-columns:1fr;gap:24px}

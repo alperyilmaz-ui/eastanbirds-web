@@ -55,6 +55,9 @@ a:hover>.pic img,a.pic:hover img{transform:scale(1.03)}
 .game .pic{aspect-ratio:16/10}
 .game img{object-position:left center}
 .game:nth-child(-n+4) img{object-position:50% 50%}
+.game:last-child:nth-child(3n+1){grid-column:1/-1}
+.game:last-child:nth-child(3n+1) .pic{aspect-ratio:5/2}
+.game:nth-child(7) img{object-position:50% 72%}
 .vids{grid-template-columns:repeat(4,1fr)}
 .vgrid{grid-template-columns:repeat(3,1fr)}
 .vid .pic{aspect-ratio:16/9}
@@ -71,7 +74,9 @@ a:hover>.pic img,a.pic:hover img{transform:scale(1.03)}
 .gcard small{display:block;margin-top:18px}
 .gcard h2{font-weight:400;font-size:28px;line-height:1.2;margin:4px 0 8px}
 .gcard p{color:var(--muted);margin:0 0 14px;max-width:580px}
-.gcard:nth-child(n+5) img{object-position:left center}
+.gcard:nth-child(5) img,.gcard:nth-child(6) img{object-position:left center}
+.gcard:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px;align-items:center}
+.gcard:last-child:nth-child(odd) small{margin-top:0}
 .feats{list-style:none;margin:64px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:36px 32px}
 .feats li{border-top:1px solid var(--line);padding-top:16px}
 .feats b{display:block;font-weight:600;font-size:18px;margin-bottom:4px}
@@ -135,10 +140,13 @@ footer{margin:80px var(--pad) 0;padding:22px 0 36px;border-top:1px solid var(--l
   .page{padding-top:40px}
   .shelf{gap:26px 12px}
   .games{grid-template-columns:1fr 1fr}
+  .game:last-child:nth-child(3n+1){grid-column:auto}
+  .game:last-child:nth-child(odd){grid-column:1/-1}
+  .game:last-child:nth-child(3n+1) .pic{aspect-ratio:16/10}
   .game:nth-child(-n+2) img{object-position:74% 50%}
   .game b{font-size:16px}
   .shelf small{letter-spacing:.08em}
-  .app,.gcards{grid-template-columns:1fr;gap:18px}
+  .app,.gcards,.gcard:last-child:nth-child(odd){grid-template-columns:1fr;gap:18px}
   .gcards{gap:44px}
   .gcard h2{font-size:24px}
   .feats,.reels{grid-template-columns:1fr;gap:24px}

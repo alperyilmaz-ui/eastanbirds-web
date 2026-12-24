@@ -1,6 +1,6 @@
 // cars.js — prosedürel araçlar: 4 oyuncu aracı (kabuk = plan eğrisi + profil eğrileri, yüzeye oyulan camlar/farlar/çamurluklar) ve trafik filosu.
 import * as THREE from 'three';
-import { carById } from './specs.js';
+import { carById, CARS } from './specs.js';
 import { HEROES } from './heroes.js';
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, gau = (x, w) => Math.exp(-(x * x) / (w * w));
 /** Monoton kübik anahtar eğrisi (taşma yapmaz) */
@@ -461,7 +461,9 @@ const KITS = ['Stok', 'Sokak', 'Geniş Gövde', 'Yarış'], HOODS = ['Stok', 'Ha
 export const OPTIONS = { rims: RIMS, spoilers: SPOILERS, kits: KITS, hoods: HOODS, vinyls: VINYLS, finishes: Object.entries(FIN).map(([id, f]) => ({ id, name: f.n })),
   paints: [['Kar Beyazı', '#eef0f2'], ['Gümüş', '#c9ced3'], ['Gri Granit', '#5b626b'], ['Gece Siyahı', '#08090c'], ['Yarış Kırmızısı', '#b80d12'], ['Bordo', '#4a0610'], ['Turuncu', '#ff5a0a'], ['Taksi Sarısı', '#ffb400'], ['Limon', '#c6e000'], ['Zümrüt', '#04683a'], ['Boğaz Turkuazı', '#009aa6'], ['Gök Mavisi', '#2f8fe8'], ['Kobalt', '#0b3fd3'], ['Lacivert', '#0a1440'], ['Mor', '#6a18c4'], ['Pembe', '#ff2f8e'], ['Bronz', '#7a4a22'], ['Şampanya', '#c8ae84']].map(([name, hex]) => ({ name, hex })),
   neons: [['Kapalı', null], ['Buz Mavisi', '#19e3ff'], ['Mavi', '#1a4dff'], ['Mor', '#b43cff'], ['Pembe', '#ff2fa8'], ['Kırmızı', '#ff2b2b'], ['Turuncu', '#ff7a18'], ['Sarı', '#ffd21a'], ['Yeşil', '#2bff5a'], ['Beyaz', '#e8f2ff']].map(([name, hex]) => ({ name, hex })), rimColors: ['#c8ccd2', '#f2f3f5', '#1a1b1e', '#8a6a34', '#b98b2e', '#b01018', '#2a4bd0'], headlights: ['#eaf2ff', '#fff1c8', '#ffd24a', '#7fb4ff', '#b48cff', '#7dffb0'] };
-const bodyCache = new Map(); function bodyFor(id, kit, hood, sp) { const k = [id, kit, hood, sp].join(); let e = bodyCache.get(k); if (!e) { const A = buildBody(id, kit, hood, sp); e = { A, geos: {}, ref: 0 }; for (const m in A.bag.m) if (A.bag.m[m].i.length) { e.geos[m] = A.bag.geo(m); e.geos[m].userData.shared = true; } delete A.bag; delete A.body.v; delete A.body.t; delete A.cab.v; delete A.cab.t; bodyCache.set(k, e); if (bodyCache.size > 14) for (const [q, o] of bodyCache) if (!o.ref && o !== e) { for (const m in o.geos) o.geos[m].dispose(); bodyCache.delete(q); break; } } return e; }
+/** Serbest sürüşte beliren rakip: gövdesi hazır değilse aynı modelin hazır gövdesi kullanılır (kurulum 0,1-1 sn sürer, sürerken donma yapar). Yarış ve oyuncu hep kendi gövdesini alır. */
+const readyKey = (id, k) => { if (bodyCache.has(k) || CTX?.mode !== 'drive' || CTX.mods.race?.active) return k; for (const q of bodyCache.keys()) if (q.startsWith(id + ',')) return q; return k; };
+const bodyCache = new Map(); function bodyFor(id, kit, hood, sp, rival) { let k = [id, kit, hood, sp].join(); if (rival) k = readyKey(id, k); let e = bodyCache.get(k); if (!e) { const A = buildBody(id, kit, hood, sp); e = { A, geos: {}, ref: 0 }; for (const m in A.bag.m) if (A.bag.m[m].i.length) { e.geos[m] = A.bag.geo(m); e.geos[m].userData.shared = true; } delete A.bag; delete A.body.v; delete A.body.t; delete A.cab.v; delete A.cab.t; bodyCache.set(k, e); if (bodyCache.size > 20) for (const [q, o] of bodyCache) if (!o.ref && o !== e) { for (const m in o.geos) o.geos[m].dispose(); bodyCache.delete(q); break; } } return e; }
 const seamOf = A => seamTex(A);
 /** Oyuncu/rakip aracı */
 export function buildCar(id, tuning, { player = false } = {}) {
@@ -477,7 +479,7 @@ export function buildCar(id, tuning, { player = false } = {}) {
   const st = { steer: 0, spin: [0, 0, 0, 0], wheelY: [0, 0, 0, 0], brake: 0, reverse: false, headlights: true, nitro: 0, pitch: 0, roll: 0, rpm01: 0, time: 0 }; let neonHex = null, pulse = false, headC = new THREE.Color();
   function applyTuning(t) {
     t0 = t; const kit = clamp(t.kit | 0, 0, KITS.length - 1), hood = clamp(t.hood | 0, 0, 2), sp = clamp(t.spoiler | 0, 0, SPOILERS.length - 1), rim = clamp(t.rims | 0, 0, RIMS.length - 1), nk = [kit, hood, sp].join();
-    if (nk !== key) { const e = bodyFor(id, kit, hood, sp); e.ref++; if (cur) cur.ref--; cur = e; key = nk; vkey = ''; for (const m of meshes) body.remove(m); meshes = []; for (const m in e.geos) { const mat = m === 'hood' ? (hood === 2 ? SH.hoodCarbon : M.paint) : M[m] || SH[m]; const me = new THREE.Mesh(e.geos[m], mat); me.name = m; if (m === 'glass') me.renderOrder = 3; if (m === 'lens' || m === 'tailLens') me.renderOrder = 2; meshes.push(me); body.add(me); }
+    if (nk !== key) { const e = bodyFor(id, kit, hood, sp, !player); e.ref++; if (cur) cur.ref--; cur = e; key = nk; vkey = ''; for (const m of meshes) body.remove(m); meshes = []; for (const m in e.geos) { const mat = m === 'hood' ? (hood === 2 ? SH.hoodCarbon : M.paint) : M[m] || SH[m]; const me = new THREE.Mesh(e.geos[m], mat); me.name = m; if (m === 'glass') me.renderOrder = 3; if (m === 'lens' || m === 'tailLens') me.renderOrder = 2; meshes.push(me); body.add(me); }
       const A = e.A, D = A.D; M.paint.aoMap = seamOf(A); M.paint.needsUpdate = true; model.exhausts = A.exhausts; const v = q => new THREE.Vector3(q[0], q[1], q[2]), both = P => P.flatMap(q => [v(q), v([-q[0], q[1], q[2]])]); model.lampsLocal = { head: both(D.headP), tail: both(D.tailP) }; model.dims = { L: D.sp.L, W: D.sp.W, H: D.sp.H, wheelbase: D.sp.wheelbase, wheelR: D.R, zNose: A.zNose, zTail: A.zTail };
       for (let i = 0; i < 4; i++) { const w = wheels[i]; w.r = i < 2 ? D.R : D.Rr; w.w = (i < 2 ? D.tw : D.twr) + (A.wide ? .03 : 0); w.sx = i < 2 ? 1 : D.twr / D.tw; w.sr = i < 2 ? 1 : D.kr; w.z = i < 2 ? D.wb : -D.wb; w.y = w.r; w.x = w.side * (A.body.hw(w.z, w.r + .3) - .022 - w.w / 2 + A.wide); }
       wm.tyre.geometry = tyreGeo(D, A.wide); wm.disc.geometry = discGeo(D); wm.caliper.geometry = caliperGeo(D); glowU.uS.value.set(D.sp.W + 1.3, D.sp.L + 1.2); glow.position.z = (A.zNose + A.zTail) / 2;
@@ -495,9 +497,9 @@ export function buildCar(id, tuning, { player = false } = {}) {
     Object.assign(st, s); body.rotation.x = st.pitch || 0; body.rotation.z = st.roll || 0; body.position.y = drop + (st.heave || 0);
     for (let i = 0; i < 4; i++) { const w = wheels[i], y = w.r + (st.wheelY?.[i] || 0), sg = w.side; vP.set(w.x, y, w.z); e.set(0, (w.front ? -(st.steer || 0) : 0) + (sg < 0 ? PI : 0), 0); qA.setFromEuler(e); mA.compose(vP, qA, one.set(w.sx || 1, w.sr || 1, w.sr || 1)); mB.makeRotationX((st.spin?.[i] || 0) * sg); mC.multiplyMatrices(mA, mB); wm.tyre.setMatrixAt(i, mC); wm.rim.setMatrixAt(i, mC); wm.disc.setMatrixAt(i, mC); mB.makeRotationX((w.front ? -1 : 1) * sg * PI / 2); mC.multiplyMatrices(mA, mB); wm.caliper.setMatrixAt(i, mC); }
     for (const k in wm) wm[k].instanceMatrix.needsUpdate = true;
-    const on = st.headlights !== false; M.head.emissiveIntensity = on ? 7 : 0; M.fog.emissiveIntensity = on ? 2.2 : 0; M.tail.emissiveIntensity = (on ? 1.5 : .08) + (+st.brake > .05 ? 6 : 0); M.rev.emissiveIntensity = st.reverse ? 3.5 : 0; M.plate.emissiveIntensity = on ? .14 : .02;
+    const on = st.headlights !== false && (!CTX || CTX.mode !== 'drive' && CTX.mode !== 'pause' || CTX.clock.head > .3); M.head.emissiveIntensity = on ? 7 : st.headlights !== false ? 1.3 : 0; M.fog.emissiveIntensity = on ? 2.2 : 0; M.tail.emissiveIntensity = (on ? 1.5 : .08) + (+st.brake > .05 ? 6 : 0); M.rev.emissiveIntensity = st.reverse ? 3.5 : 0; M.plate.emissiveIntensity = on ? .14 : .02;
     const N = +st.nitro || 0; flame.visible = N > .02; flameU.uN.value = N; flameU.uT.value = st.time || 0;
-    if (neonHex) { const k = pulse ? .35 + .65 * (.5 + .5 * Math.sin((st.time || 0) * 5)) : 1; glowU.uK.value = 1.05 * k; M.neon.color.set(neonHex).multiplyScalar(4.5 * k); }
+    if (neonHex) { const k = (pulse ? .35 + .65 * (.5 + .5 * Math.sin((st.time || 0) * 5)) : 1) * (CTX && (CTX.mode === 'drive' || CTX.mode === 'pause') ? 1 - .93 * CTX.clock.day : 1); glowU.uK.value = 1.05 * k; M.neon.color.set(neonHex).multiplyScalar(4.5 * k); }
   }
   function dispose() { if (cur) { cur.ref--; cur = null; } vinT?.dispose(); plT?.dispose(); for (const k in M) M[k].dispose(); glow.geometry.dispose(); glow.material.dispose(); flame.geometry.dispose(); flame.material.dispose(); for (const k in wm) wm[k].dispose(); }
   applyTuning(tuning); return model;
@@ -576,6 +578,13 @@ export function buildTraffic() {
     tWheel(b, 1.22, z1 - 1.35, .5, .32); tWheel(b, 1.24, 3.7, .5, .5, 8); for (const z of [-4.2, -5.5, -6.8]) tWheel(b, 1.24, z, .5, .38, 8); back(b, -8.08); add('tir', 'Tır', 8.12, 1.28, 4.0, 24000, 5, { geo: tFinish(b), lamps: { head: [[1.03, .75, z1], [-1.03, .75, z1]], tail: [[1, .85, -8.1], [-1, .85, -8.1]] } }, { colors: ['#e8eaec', '#b3151a', '#1b3f8f', '#d9dcdf', '#1d1f23'] }); }
   return TRAF = T;
 }
-export async function create(ctx) { return { buildCar, buildTraffic, OPTIONS, options: OPTIONS, update() { } }; }
+let CTX = null;
+export async function create(ctx) {
+  CTX = ctx; const roster = () => { const id = new URLSearchParams(location.search).get('car') || ctx.profile.car, c = carById(id).cat; return c === 'gunluk' ? ['simsek', 'poyraz', 'kamiq'] : c === 'super' ? CARS.filter(q => q.cat === 'super' && q.id !== id).map(q => q.id) : CARS.slice(0, 4).map(q => q.id); };
+  const has = id => { for (const q of bodyCache.keys()) if (q.startsWith(id + ',')) return true; return false; }, prep = id => { if (!has(id)) try { bodyFor(id, 1, 0, 1); } catch (e) { console.error('gövde', id, e); } };
+  // yükleme ekranında: oyuncunun sınıfındaki rakip gövdeleri; araç sonradan değişirse her sürüşe girişte bir eksik tamamlanır
+  for (const id of roster()) { prep(id); await new Promise(r => setTimeout(r)); } ctx.events.on('mode', e => { if (e.to === 'drive' && e.from !== 'pause') { const id = roster().find(q => !has(q)); if (id) prep(id); } });
+  return { /** ortak araç malzemeleriyle minik ağlar: fx ilk karede gölgelendiricileri önceden derler */ warm() { const g = new THREE.Group(), SH = shared(), b = new THREE.BoxGeometry(.01, .01, .01); for (const k in SH) if (SH[k]?.isMaterial) { const m = new THREE.Mesh(b, SH[k]); g.add(m); } return g; }, /** gövdesi hazır mı (kurulum donması olmadan eklenebilir) */ ready: has, buildCar, buildTraffic, OPTIONS, options: OPTIONS, update() { } };
+}
 /** fleet-*.js dosyalarının kullandığı modelleme araçları */
 export const tools = { THREE, PI, ss, gau, atlasUV, cabUV, blank, uOfX, toSweep: sweep, spokesRaw: spokes, curve, rpoly, circ, rect, sdPoly, Shell, Bag, G, toGeo, fromGeo, M4, revolve, extrudeX, sweep, box, blob, add, cabHW, lampCup, flipG, spokes, rimGeo, tyreGeo, discGeo, FOIL, cv, tex, plateTex, quad, patch, lerp, clamp };

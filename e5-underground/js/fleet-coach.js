@@ -76,7 +76,7 @@ const RS = [.30, .42, .62, 1.15, 1.85, 3.05, 3.26], NR = 6, AR = .56, AB = .66, 
 
 export async function build(kit) {
   const { THREE, K, M4, box, curve } = kit, I4 = new THREE.Matrix4(), FleetBag = class extends kit.FleetBag { add(m, g, M, both) { super.add(m, g, M || I4, both); } }, M = MAT(K), map = atlas(kit), material = kit.solidMaterial({ map, ledRows: ROWS, ledH: ROW / AT, plateRows: PROWS, plateH: PROW / AT }), glassMaterial = kit.glassMaterial();
-  { const f = material.onBeforeCompile, key = material.customProgramCacheKey(); material.onBeforeCompile = (s, r) => { f(s, r); s.vertexShader = s.vertexShader.replace('vEm=vec3(0.);', 'vEm=vec3(0.); if(k==11.) vEm=vec3(.075);'); }; material.customProgramCacheKey = () => key + 'coach'; }
+  { const f = material.onBeforeCompile, key = material.customProgramCacheKey(); material.onBeforeCompile = (s, r) => { f(s, r); s.vertexShader = s.vertexShader.replace('vEm=vec3(0.);', 'vEm=vec3(0.); if(k==11.) vEm=vec3(.075)*min(aLamp.y,1.);'); }; material.customProgramCacheKey = () => key + 'coach'; }
   /* ---- yardımcılar */
   const place = (g, m) => { if (!m) return g; const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), o = { ...g, p: [], n: [] }; for (let i = 0; i < g.p.length; i += 3) { v.set(g.p[i], g.p[i + 1], g.p[i + 2]).applyMatrix4(m); o.p.push(v.x, v.y, v.z); v.set(g.n[i], g.n[i + 1], g.n[i + 2]).applyMatrix3(nm).normalize(); o.n.push(v.x, v.y, v.z); } return fix(o); };
   /** iç mekân parçası: palet rengi, sahte ışık (üstten) */

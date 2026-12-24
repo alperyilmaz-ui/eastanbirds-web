@@ -3,13 +3,15 @@
 // Gövde: v.x,v.z = dingiller arası orta nokta (model kökeni), v.vx,v.vz = ağırlık merkezi hızı.
 // wheelSpin/wheelY sırası: ön sol, ön sağ, arka sol, arka sağ. drift + : araç burnunun sağına doğru kayıyor (sola drift).
 import { clamp } from './core.js';
-const G = 9.81, SUB = 4, RPM = 30 / Math.PI, { sin, cos, abs, min, max, hypot, sqrt, atan, atan2, sign, PI, exp } = Math;
+const T_LANE = 3.5, G = 9.81, SUB = 4, RPM = 30 / Math.PI, { sin, cos, abs, min, max, hypot, sqrt, atan, atan2, sign, PI, exp } = Math;
 export const JOINT = 40; // köprü/viyadük genleşme derzi aralığı (s'nin katları)
 
 // Lastik eğrisi: rho = normalize birleşik kayma (1 = tepe). Tepe sonrası düşüş arkada daha yumuşak (kontrollü drift).
 const CF = 1.42, BF = Math.tan(PI / 2 / CF), CR = 1.3, BR = Math.tan(PI / 2 / CR);
 const KPK = 0.105, APF = 0.145, APR = 0.125; // tepe boyuna kayma, ön/arka tepe kayma açısı (tan)
 
+/** 'Gerçekçi' yardım seviyesinde aracın kendi donanımı (yazılmayanlarda ABS ve çekiş kontrolü var) */
+const REAL = { simsek: { abs: 0, tc: 0 }, poyraz: { abs: 1, tc: 0 }, kasirga: { abs: 1, tc: 0 } }, STOCK = { abs: 1, tc: 1 };
 /** Araç başına ayar: eff aktarma verimi, kf ön tork payı, launch debriyaj devri (redline oranı), rf ön yalpa payı, tc çekiş kontrol kayma hedefi, asist drift desteği, cl yere basma, dragK hava direnci çarpanı.
  *  İsteğe bağlı (yoksa eski davranış): esc denge kontrolü gücü, roll/pit yalpa ve kafa atma çarpanı, xb düz frende / xt düz kalkışta ek boyuna tutuş, af yere basmanın ön payı, wait vites sonrası bekleme, sg çift kavramada vites geçerken kalan tork (0.12 üstü: çekiş kesilmez), tcr çekiş kontrolünün gazı geri verme hızı, lag turbo dolma hızı çarpanı, lc kalkış kontrolünün hazır tuttuğu turbo, ie motor+volan ataleti, bm asistin tuttuğu en büyük drift açısı */
 export const CAL = {
@@ -53,7 +55,7 @@ class Vehicle {
     this._state = { steer: 0, spin: this.wheelSpin, wheelY: this.wheelY, brake: 0, reverse: false, headlights: true, nitro: false, pitch: 0, roll: 0, heave: 0, rpm01: 0, time: 0 };
   }
   _reset() {
-    this.yawRate = 0; this.r = 0; this.ax = this.ay = 0; this.lim = this.jf = this.jr = this.lastF = 0; this.thr = 0; this.cut = 1; this.shiftT = 0; this.shiftWait = 0; this.revHold = 0; this.limT = 0; this.vy = 0; this.pv = this.rv = this.hv = 0; this.pitch = this.roll = this.heave = 0; this.dAct = 0; this.handT = 0; this.scrapeT = 0; this.crashT = 0; this.slopeF = null; this.slopeAcc = 0; this.jd = [0, 0]; this.jBridge = 0; this.boost = 0; this.wasAir = 0; this.wallN = 0; this._ext = null; this._lag = 0; this.rhoF = this.rhoR = this.kSF = this.kSR = this.drift = 0; this.slipF = this.slipR = 0; this.bumpT = 0;
+    this.yawRate = 0; this.r = 0; this.ax = this.ay = 0; this.lim = this.jf = this.jr = this.lastF = 0; this.thr = 0; this.cut = 1; this.shiftT = 0; this.shiftWait = 0; this.revHold = 0; this.limT = 0; this.vy = 0; this.pv = this.rv = this.hv = 0; this.pitch = this.roll = this.heave = 0; this.dAct = 0; this.handT = 0; this.scrapeT = 0; this.crashT = 0; this.slopeF = null; this.slopeAcc = 0; this.jd = [0, 0]; this.jBridge = 0; this.boost = 0; this.wasAir = 0; this.wallN = 0; this.keyT = 1; this.hb = false; this.catT = 0; this.kLn = this.vLn = 0; this._ext = null; this._lag = 0; this.rhoF = this.rhoR = this.kSF = this.kSR = this.drift = 0; this.slipF = this.slipR = 0; this.bumpT = 0;
   }
   torqueAt(r) { const T = this.spec.torque; if (r <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (r <= T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } const e = T[T.length - 1]; return max(0, e[1] * (1 - (r - e[0]) / 1500)); }
   ratio(g) { return (g > 0 ? this.gears[g - 1] : g < 0 ? -this.gears[0] * 0.95 : 0) * this.spec.final; }
@@ -111,10 +113,13 @@ class Vehicle {
     const beta = spd > 2.5 && u0 > -1 ? atan2(w0, max(u0, 0.01)) : 0; this.handT = hand ? 0.7 : max(0, this.handT - dt);
     const wantD = smooth(abs(beta), 0.10, 0.26) * smooth(spd, 5, 9) * (u0 > 0 ? 1 : 0); this.dAct += (wantD - this.dAct) * (1 - exp(-dt * 10));
     const r = this.r, muW = 1 - 0.21 * wet - 0.05 * wet * smooth(spd, 35, 75), mu = S.mu * muW;
+    // oyuncu yardımları (c.as): rakipler, pilot ve ölçümlerde yok
+    const A = c.as || null, own = A && !A.abs ? REAL[this.id] || STOCK : STOCK; if (hand) this.hb = true; else if (this.handT <= 0 && this.dAct < 0.15) this.hb = false;
     // niyet: gaz (yüksek hızda sayılmaz) ya da el freni -> sürücü drifti sürdürmek istiyor; yoksa araç kendini toplar
-    const intent = max(smooth(this.thr, 0.15, 0.5) * (this.kf === 1 ? 0.3 : 1) * (1 - smooth(spd, 31, 41)), smooth(this.handT, 0, 0.3));
+    const intent = max(smooth(this.thr, 0.15, 0.5) * (this.kf === 1 ? 0.3 : 1) * (1 - smooth(spd, 31, 41)) * (A && !this.hb ? A.pwr : 1), smooth(this.handT, 0, 0.3));
     const vfl = w0 + this.a * r, bf = spd > 3 && u0 > 1 ? atan2(vfl, u0) : 0;
-    const frac = 1.08 - 0.70 * smooth(spd, 8, 62), into = this.wallN * cs > 0 ? 0.5 : 1, lim = into * (1 - 0.65 * smooth(abs(beta), 0.05, 0.18) * (1 - intent)) * min(S.steer, this.L * mu * G * 0.92 / max(spd * spd, 4) + APF * frac), csG = 0.72 * this.dAct + 0.25 * (1 - this.dAct) * smooth(abs(bf), 0.03, 0.10);
+    const frac = 1.08 - 0.70 * smooth(spd, 8, 62); if (A) cs = this._assist(dt, A, cs, u0 > 2 ? spd : 0, spd, beta, mu, frac);
+    const into = this.wallN * cs > 0 ? 0.5 : 1, lim = into * (1 - 0.65 * smooth(abs(beta), 0.05, 0.18) * (1 - intent)) * min(S.steer, this.L * mu * G * 0.92 / max(spd * spd, 4) + APF * frac), csG = (A ? A.cs : 0.72) * this.dAct + 0.25 * (1 - this.dAct) * smooth(abs(bf), 0.03, 0.10);
     const dTgt = clamp(cs * lim * (1 - 0.35 * this.dAct * (cs * bf > 0 ? 1 : 0)) + bf * csG, -S.steer, S.steer); this.steerAngle += (dTgt - this.steerAngle) * (1 - exp(-dt * 16));
     const de = this.steerAngle, sd = sin(de), cd = cos(de);
     // ---- yol eğimi
@@ -125,15 +130,16 @@ class Vehicle {
     const lt = this.ay * h * m / this.trackW, qF = min(1, abs(lt) * cal.rf * 2 / max(Nf, 1)), qR = min(1, abs(lt) * (1 - cal.rf) * 2 / max(Nr, 1));
     const sh = (this.onShoulder ? 0.94 : 1) * (1 + (this.xb * brk + this.xt * this.thr * (1 - smooth(spd, 24, 48))) * (1 - smooth(abs(this.ay), 1.5, 6))), Df = mu * sh * Nf * (1 - 0.13 * qF * qF), Dr = mu * sh * Nr * (1 - 0.13 * qR * qR) * (hand ? 0.94 : cal.rg);
     // ---- çekiş kontrolü (kayma hedefi); drift ve el freninde gevşer
-    const rwd = this.kf < 0.5, tcT = cal.tc + (rwd ? 1.9 : 0.3) * smooth(abs(cs), 0.35, 0.9) * smooth(30 - spd, 0, 14) + (rwd ? 3.4 : 1.4) * max(this.dAct, this.handT > 0 ? 1 : 0);
+    const rwd = this.kf < 0.5; let tcT = own.tc ? cal.tc + (rwd ? 1.9 : 0.3) * smooth(abs(cs), 0.35, 0.9) * smooth(30 - spd, 0, 14) + (rwd ? 3.4 : 1.4) * max(this.dAct, this.handT > 0 ? 1 : 0) : 1e3;
+    if (A && A.tc && !this.hb) tcT = min(tcT, A.tc);
     const qd = rev ? -1 : 1, qb = u0 < -0.5 ? -1 : 1, dsl = this.kf === 1 ? this.kSF * qd : this.kf === 0 ? this.kSR * qd : max(this.kSF * qd, this.kSR * qd), cT = clamp(1 - (dsl - tcT) * 0.7, 0.06, 1); this.cut += (cT - this.cut) * (1 - exp(-dt * (cT < this.cut ? 40 : this.tcR)));
     // ---- limitör
     if (this.rpm > S.redline) this.lim = 0.055; this.lim = max(0, (this.lim || 0) - dt); this.limiter = this.lim > 0; this.limT = this.limiter ? this.limT + dt : max(0, this.limT - dt * 2);
     // ---- fren
     const Bt = brk * S.brake * m * G * 1.22 * R, abF = clamp(1 - (max(0, -this.kSF * qb) - 0.95) * 0.9, 0.12, 1), abR = clamp(1 - (max(0, -this.kSR * qb) - 0.8) * 1.0, 0.1, 1);
-    let Bf = Bt * cal.bias, Br = Bt * (1 - cal.bias); if (spd > 3) { Bf = min(Bf * abF, Df * R * 1.06); Br = min(Br * abR, Dr * R * 1.0); } if (hand) Br += 1.5 * m * G * R * 0.6;
+    let Bf = Bt * cal.bias, Br = Bt * (1 - cal.bias); if (spd > 3 && own.abs) { Bf = min(Bf * abF, Df * R * 1.06); Br = min(Br * abR, Dr * R * 1.0); } if (hand) Br += 1.5 * m * G * R * 0.6;
     const hd = dt / SUB, If = this.Iwf, Ir = this.Iwr, Gr = (shifting && this.sg <= 0.12) || g === 0 ? 0 : this.ratio(g), kf = this.kf, kr = 1 - kf, eff = cal.eff, idle = S.idle / RPM, red = S.redline / RPM;
-    const esc = this.cEsc * (this.handT > 0 ? 0 : 1) * smooth(spd, 5, 10), roll = 0.012 * m * G; let ux = this.vx, uz = this.vz, om = this.r, yaw = this.yaw, x = this.x + sy * this.off, z = this.z + cy * this.off, aX = 0, aY = 0, rhF = 0, rhR = 0, kSF = 0, kSR = 0, svF = 0, svR = 0, we = this.we, wf = this.wf, wr = this.wr, slipC = 0;
+    const arc = A ? A.arc : 1, esc = max(this.cEsc, A ? A.esc * (this.hb ? 0.5 : 1) : 0) * (this.handT > 0 ? 0 : 1) * smooth(spd, 5, 10), roll = 0.012 * m * G; let ux = this.vx, uz = this.vz, om = this.r, yaw = this.yaw, x = this.x + sy * this.off, z = this.z + cy * this.off, aX = 0, aY = 0, rhF = 0, rhR = 0, kSF = 0, kSR = 0, svF = 0, svR = 0, we = this.we, wf = this.wf, wr = this.wr, slipC = 0;
     for (let k = 0; k < SUB; k++) {
       sy = sin(yaw); cy = cos(yaw); const u = ux * sy + uz * cy, w = -ux * cy + uz * sy, spk = hypot(u, w);
       const vF = w + this.a * om, uF = u * cd + vF * sd, wF = -u * sd + vF * cd, vR = w - this.b * om;
@@ -160,7 +166,7 @@ class Vehicle {
       if (u > 2 && !air) {
         Mz -= this.Iz * om * 0.35;
         if (this.dAct > 0.01) { const b = atan2(w, u), bm = this.bm, bt = intent * (cs * b < 0 ? -cs * bm : abs(cs) < 0.2 ? b * 0.25 : 0), rC = Fs / m / max(spk, 4), rd = rC - 1.9 * (bt - b), lim2 = 1 + 2 * smooth(abs(b), 0.75, 1.15);
-          Mz += clamp(this.Iz * cal.assist * this.dAct * lim2 * (rd - om), -0.42 * m * G * this.L, 0.42 * m * G * this.L) * (hand ? 0.45 : 1); }
+          Mz += arc * clamp(this.Iz * cal.assist * this.dAct * lim2 * (rd - om), -0.42 * m * G * this.L, 0.42 * m * G * this.L) * (hand ? 0.45 : 1); }
         // ESC: el freni yokken burun fazla dönerse tek teker freniyle toparlar
         if (esc > 0) { const b = atan2(w, u), q = smooth(abs(b), 0.045, 0.11); if (q > 0) { Mz += clamp(this.Iz * esc * q * (Fs / m / max(spk, 4) + 2.2 * b - om), -0.30 * m * G * this.L, 0.30 * m * G * this.L); Fe = 0.10 * m * G * q; } }
       }
@@ -177,6 +183,26 @@ class Vehicle {
     if (!(isFinite(this.x + this.z + this.vx + this.vz + this.yaw + this.r + this.we + this.wf + this.wr + this.y))) { const q = this._good; this._reset(); this.x = q[0]; this.z = q[1]; this.yaw = q[2]; this.s = q[3]; this.d = q[4]; this.y = q[5]; this.vx = this.vz = this.wf = this.wr = this.steerAngle = 0; this.we = idle; this.rpm = S.idle; this.nitro = isFinite(this.nitro) ? this.nitro : 0; T.project(this.x, this.z, this.s, P); } else this._save();
     sy = sin(this.yaw); cy = cos(this.yaw); this.speed = hypot(this.vx, this.vz); this.fwdSpeed = this.vx * sy + this.vz * cy; const wl = -this.vx * cy + this.vz * sy; this.yawRate = -this.r; this.lateralG = this.ay / G; this.longG = this.ax / G; this.drift = this.speed > 3 && this.fwdSpeed > -1 ? atan2(wl, max(this.fwdSpeed, 0.01)) : 0;
     const q = this.wheelSpin, dw = this.r * this.trackW * 0.5 / R; q[0] = (q[0] + (this.wf + (wf ? dw : 0)) * dt) % (2 * PI); q[1] = (q[1] + (this.wf - (wf ? dw : 0)) * dt) % (2 * PI); q[2] = (q[2] + (this.wr + (wr ? dw : 0)) * dt) % (2 * PI); q[3] = (q[3] + (this.wr - (wr ? dw : 0)) * dt) % (2 * PI);
+  }
+
+  /** Oyuncu direksiyonu: `cs` istenen yanal tutuş kesri (-1..1). Lastik eğrisi tersine çevrilip direksiyon kesrine dönüştürülür, böylece tepki her hızda ve araçta doğrusal olur.
+   *  Üstüne seviyeye göre yalpa sönümü, yola paralel tutma ve kaymada aşırı ters direksiyon törpüsü eklenir. Tutuş sınırı değişmez: sonuç yine -1..1 arası direksiyondur. */
+  _assist(dt, A, cs, fwd, spd, beta, mu, frac) {
+    const T = this.ctx.track, P = this.p, S = this.spec, hi = smooth(fwd, 8, 16); this.keyT = abs(cs) > 0.02 ? 0 : this.keyT + dt; let F = cs;
+    // kaymaya karşı kırılan direksiyon: araç toparlanırken tuş hâlâ basılıysa öbür yana savurmasın
+    if (A.cat) { if (this.hb && this.handT > 0 || cs * beta <= 0 && this.dAct > 0.3 || abs(cs) < 0.02) this.catT = 0; else if (cs * beta > 0 && this.dAct > 0.3) this.catT = 0.45; else this.catT = max(0, this.catT - dt); if (this.catT > 0) F *= A.cat; }
+    if (A.lane && P.tx !== undefined && !this.wallContact && fwd > 8) {
+      const vs = this.vx * P.tx + this.vz * P.tz, q = vs >= 0 ? 1 : -1; let vr = (this.vx * P.nx + this.vz * P.nz) * q; const a = 1 - smooth(abs(vr) / spd, 0.10, 0.25), calm = a * hi * (1 - smooth(abs(beta), 0.06, 0.12));
+      if (calm > 0) {
+        const f0 = this._f0 || (this._f0 = {}), f1 = this._f1 || (this._f1 = {}), sa = this.s + q * spd * 0.30, hs = 14 + spd * 0.3; T.frame(sa - hs, f0); T.frame(sa + hs, f1); // harita verisi desimetre adımlı: geniş aralık + süzgeç, yoksa yüksek hızda direksiyon titrer
+        const k0 = atan2(f0.tx * f1.tz - f0.tz * f1.tx, f0.tx * f1.tx + f0.tz * f1.tz) / (2 * hs) * q; this.kLn += (k0 - this.kLn) * (1 - exp(-dt * 5)); this.vLn += (vr - this.vLn) * (1 - exp(-dt * 9)); const k = this.kLn; vr = this.vLn;
+        let want = 0; if (A.ctr && T.inner) { const ad = this.d * this.side, n = max(1, T.laneCount(this.s, this.side)), i = clamp(Math.round((ad - T.inner(this.s)) / T_LANE - 0.5), 0, n - 1); want = clamp(((T.inner(this.s) + (i + 0.5) * T_LANE) - ad) * this.side * q * 0.5, -0.5, 0.5) * A.ctr; }
+        const m = mu * G, cap = A.max; F += clamp(k * spd * spd / m * A.lane, -cap, cap) * calm * (1 - abs(cs)) + clamp(-(vr - want) * A.damp / m, -cap, cap) * calm * smooth(this.keyT, 0, 0.25);
+      }
+    }
+    F = clamp(F, -1, 1); const f = abs(F), geo = min(S.steer, this.L * mu * G * 0.92 / max(spd * spd, 4)), slip = APF * frac, lim = min(S.steer, geo + slip); let de = sign(F) * (f * geo * (1 + this.down * spd * spd / (this.mass * G)) + slip * Math.tan(Math.asin(min(f, 1)) / CF) / BF);
+    if (A.yd) de -= clamp(A.yd * (this.r - F * mu * (G + this.down * spd * spd / this.mass) / max(spd, 6)), -0.5 * slip, 0.5 * slip) * hi * (1 - this.dAct) * (1 - f * f);
+    return clamp(de / lim, -1, 1);
   }
 
   /** Yol yüzeyi, eğim, süspansiyon, derzler */

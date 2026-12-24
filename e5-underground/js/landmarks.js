@@ -2,6 +2,7 @@
 // Her yapı kendi orijininde tek grup: 1 katı ağ (cephe gölgelendiricisi) + 1 ışık ağı (çizgi, lamba, tabela). Menzile girince kurulur.
 import * as THREE from 'three';
 import { rng, clamp } from './core.js';
+import { DAYGL } from './clock.js';
 
 const { PI, cos, sin, hypot, max, min, abs, floor, ceil, round, sqrt } = Math, TAU = PI * 2;
 
@@ -16,10 +17,10 @@ vec3 led(float ph){float t=uTime/13.+ph,i=floor(t);return mix(ledK(i),ledK(i+1.)
 `;
 
 function solidMaterial(U, fk) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity, uFK: { value: fk } },
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, userData: { sh: true }, uniforms: { uE5: U.uE5, uE5S: U.uE5S, uTime: U.uTime, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity, uFK: { value: fk } },
     vertexShader: `attribute vec3 aN;attribute vec2 aU;attribute vec3 aC;attribute vec4 aS;attribute vec4 aF;varying vec3 vV,vN,vF3;varying vec2 vU;flat varying vec3 vC;flat varying vec4 vS;varying float vFh;
       void main(){vN=aN;vU=aU;vC=aC;vS=aS;vF3=aF.rgb;vFh=aF.a;vec4 m=modelViewMatrix*vec4(position,1.);vV=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `uniform float uTime,uFogDensity,uFK;uniform vec3 uFogColor;varying vec3 vV,vN,vF3;varying vec2 vU;flat varying vec3 vC;flat varying vec4 vS;varying float vFh;\n` + GL + /* glsl */`
+    fragmentShader: DAYGL + `uniform float uTime,uFogDensity,uFK;uniform vec3 uFogColor;varying vec3 vV,vN,vF3;varying vec2 vU;flat varying vec3 vC;flat varying vec4 vS;varying float vFh;\n` + GL + /* glsl */`
       vec3 lampC(float h){return h<.5?vec3(1.,.64,.32):h<.8?vec3(1.,.82,.58):h<.95?vec3(.78,.9,1.):vec3(.5,.66,1.);}
       float SEED;
       // pencere ışıkları: yakın = tek tek oda, uzak = kümelenmiş parıltı
@@ -73,15 +74,17 @@ function solidMaterial(U, fk) {
         else if(T==18){ // LED ekran
           vec2 q=vec2(u,v);float n=mod(floor(uTime/7.+SEED),4.),t=uTime;vec3 A=.5+.5*cos(6.283*(q.x*.35+t*.05+n*.27+vec3(0.,.33,.67))),Bc=.5+.5*cos(6.283*(q.y*.8-t*.09+n*.4+vec3(.6,.2,.0)));float s=smoothstep(.0,.05,sin(q.x*7.+q.y*5.*(n-1.5)+t));em=mix(A,Bc*.6,s)*.9;float r=length((q-vec2(.5+.2*sin(t*.5),.5))*vec2(p1,1.));em+=smoothstep(.27,.25,r)*vec3(1.1)*(.5+.5*step(r,.18));em*=step(.0,q.x)*1.25;alb=vec3(0.); }
         vec3 L=vec3(.072,.072,.098)*(.62+.38*N.y)+vec3(.05,.06,.085)*max(dot(N,vec3(-.52,.42,.74)),0.)+vec3(.115,.075,.040)*exp(-max(v,0.)/28.)*(1.-.6*max(N.y,0.));
+        float dk=1.-e5Lamp;if(dk>0.){if(T==1)alb=vC*.35/max(max(vC.r,vC.g),max(vC.b,.2));if(T==8)alb=mix(alb,vec3(.50,.51,.52)*(.8+.2*alb/max(alb.g,.05)),dk);float l8=T==8?smoothstep(.35,.95,e5Lamp):e5Lamp;if(T==8)alb=mix(alb,vec3(.50,.51,.52),(1.-l8)*.8);if(T==16)alb=mix(alb,vec3(.55,.57,.6),dk);float kE=T==18||T==15?.55:T==16?.25:.03;em*=l8+dk*kE;flood*=l8;L*=e5Lamp;alb=mix(alb,min(alb*1.25,vec3(.75)),dk);
+         L+=e5SunC*.3183*max(dot(N,e5Sun),0.)*(dist<330.?e5sh(vV,N):1.)+e5amb(N.y)*mix(.7,1.,smoothstep(0.,9.,v));}
         vec3 col=alb*(L+flood)+em;
-        if(gl>0.){vec3 R=reflect(VD,N);float fr=.05+.62*pow(1.-clamp(abs(dot(VD,N)),0.,1.),4.);col=mix(col,col*(1.-fr)+envR(R)*(fr+.06),gl);col+=gl*vC*.006;}
-        float fd=uFogDensity*uFK*dist,k=exp(-fd*fd);col=mix(uFogColor,col,k);
+        if(gl>0.){vec3 R=reflect(VD,N);float fr=.05+.62*pow(1.-clamp(abs(dot(VD,N)),0.,1.),4.);vec3 er=envR(R);if(dk>0.){float fd2=.16+.75*pow(1.-clamp(abs(dot(VD,N)),0.,1.),4.);fr=mix(fr,fd2,dk);vec3 rf=e5env(R);rf=mix(rf,e5GndE*.10+e5SkyE*.03,smoothstep(.13,-.03,R.y-.08*h1(vec2(floor(R.x*14.),floor(R.z*14.))))*.7);er=er*e5Lamp+rf*dk*.95;col+=vec3(.018,.024,.03)*(e5SunC*.1+e5SkyE*.3)*gl*dk;}col=mix(col,col*(1.-fr)+er*(fr+.06),gl);col+=gl*vC*.006;}
+        float fd=uFogDensity*uFK*dist,k=exp(-fd*fd);col=mix(e5fogC(uFogColor,VD),col,k);
         gl_FragColor=vec4(col,1.);
       }` });
 }
 function lightMaterial(U, tex, fk) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uTime: U.uTime, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity, uFK: { value: fk }, uPx: LPX, tA: { value: tex } },
+    uniforms: { uE5: U.uE5, uTime: U.uTime, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity, uFK: { value: fk }, uPx: LPX, tA: { value: tex } },
     vertexShader: `attribute vec3 aB;attribute vec4 aQ;attribute vec4 aC;attribute vec2 aD;uniform float uPx,uFogDensity,uFK,uTime;varying vec4 vC;varying vec3 vK;varying float vFg;\n` + GL + /* glsl */`
       void main(){vec4 m=modelViewMatrix*vec4(position,1.);float len=length(m.xyz),k=1.;vK=vec3(aQ.xy,aQ.w);
         if(aQ.w<.5){vec4 b=modelViewMatrix*vec4(aB,1.);vec3 d=normalize(b.xyz-m.xyz),o=normalize(cross(d,m.xyz)+vec3(1e-6));float hw=aQ.z*.5,w=max(hw,uPx*len*.6);k=hw/w;m.xyz+=o*aQ.y*w;}
@@ -89,10 +92,11 @@ function lightMaterial(U, tex, fk) {
         else if(dot((vec4(m.xyz,0.)*viewMatrix).xyz,aB)>0.)k=0.;
         vec3 c=aC.rgb;float i=1.;if(aD.x>.5&&aD.x<1.5){float s=max(c.r,max(c.g,c.b));c=led(aD.y)*s;}else if(aD.x>1.5)i=.25+.75*smoothstep(.0,.25,sin(uTime*2.6+aD.y*6.283));
         vC=vec4(c*i*k,aC.a*k);float fd=uFogDensity*uFK*len;vFg=exp(-fd*fd);gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `uniform sampler2D tA;uniform vec3 uFogColor;varying vec4 vC;varying vec3 vK;varying float vFg;
+    fragmentShader: DAYGL + `uniform sampler2D tA;uniform vec3 uFogColor;varying vec4 vC;varying vec3 vK;varying float vFg;
       void main(){vec3 c=vC.rgb;float a=vC.a;if(vK.z<.5){float e=1.-.35*vK.y*vK.y;c*=e;}
         else if(vK.z<1.5){float r=dot(vK.xy,vK.xy);c*=(2.6*exp(-r*34.)+.16*exp(-r*5.))*smoothstep(1.,.55,r);a=0.;}
         else{float m=smoothstep(.30,.62,texture2D(tA,vK.xy).r),g=texture2D(tA,vK.xy,4.).r;c*=m+g*.20;a*=m;}
+        float dk=1.-e5Lamp;if(dk>0.){vec3 dl=e5SunC*.17+e5amb(.2);if(vK.z<.5){float da=min(max(vC.a,length(vC.rgb)*1.6),1.)*dk;c=c*e5Lamp+vec3(.42,.43,.45)*dl*da;a=max(a*e5Lamp,da);}else if(vK.z<1.5)c*=e5Lamp*e5Lamp;else{float mx=max(max(c.r,c.g),max(c.b,1e-3));vec3 pc=c/mx*a*.6;c=c*e5Lamp+pc*dl*dk;}}
         gl_FragColor=vec4((c+uFogColor*a*0.)*vFg+uFogColor*a*(1.-vFg),a);}` });
 }
 const LPX = { value: .001 };

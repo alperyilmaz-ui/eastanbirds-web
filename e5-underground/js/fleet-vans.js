@@ -274,7 +274,7 @@ export async function build(kit) {
   }
   const map = tex(canvas), material = solidMaterial({ map, ledRows: LR, ledH: T.led[3] / A, plateRows: PR, plateH: T.pv[3] / A }), base = material.onBeforeCompile, key = material.customProgramCacheKey, f = v => v.toFixed(5);
   material.onBeforeCompile = (s, R) => { base.call(material, s, R); s.vertexShader = s.vertexShader.replace('vEm=vec3(0.);', `vEm=vec3(0.);
- if(k==${SIGN}.) vEm=vec3(.50,.46,.38); if(k==${LITC}.) vEm=vec3(1.0,.80,.50)*color*(.75+.45*normal.y);
+ if(k==${SIGN}.) vEm=vec3(.50,.46,.38)*min(aLamp.y,1.); if(k==${LITC}.) vEm=vec3(1.0,.80,.50)*color*(.75+.45*normal.y)*min(aLamp.y,1.)*mix(1.,.35,uDay);
 #ifdef USE_MAP
  if(k==${LETTER}.) vMapUv.y -= min(${TR - 1}., floor(fract(aFx.z*3.77)*${TR * 2}.))*${f(T.let[3] / A)};
  if(k==${SIGN}.) vMapUv.y -= floor(fract(aFx.z)*${LR}.)*${f(T.led[3] / A)};

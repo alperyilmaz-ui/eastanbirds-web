@@ -4,7 +4,7 @@ import * as THREE from 'three';
 /** Dosya adresi: tek dosyalık sürümde gömülü veri, geliştirmede ./assets/ */
 export const asset = n => window.__ASSETS__?.[n] || './assets/' + n;
 /** zones: yalnız bu s aralıklarında görünür (yoksa yolun geneli) */
-export const IMAGE_ADS = [{ file: 'koray.jpg', bg: '#0b1c3a' }, { file: 'kemal.jpg', bg: '#0c0c0e', zone: [70000, 76400] }];
+export const IMAGE_ADS = [{ file: 'koray.jpg', bg: '#0b1c3a' }];
 export const inZone = (a, s) => !a.zone || (s >= a.zone[0] && s <= a.zone[1]);
 /** Panonun iki yüzü [ön, arka]. nText yazılı reklam + bölgesiz resimler sırayla döner: aynı reklam 1,5 km'den önce tekrar görünmez */
 export function pickAd(ci, dir, s, nText) {

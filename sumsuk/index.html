@@ -1128,14 +1128,23 @@ const seaNormal=(function(){const n=256,H=new Float32Array(n*n),d=new Uint8Array
 const depthTex=(function(){const n=512,d=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=clamp((th(-750+(i+0.5)*1500/n,-750+(j+0.5)*1500/n)+20)/25,0,1)*255,k=(j*n+i)*4;d[k]=d[k+1]=d[k+2]=v;d[k+3]=255;}
   const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})();
 
+/* bulut dokusu: 512 kare, yarım duyarlıklı sayı. 8 bitlik küçük dokuda bulut kenarı basamak basamak görünüyordu. İki kanal: R büyük kütle, G ince ayrıntı */
+const CLT=(function(){if(!renderer.capabilities.isWebGL2)return NZ;const N=512,f=new Float32Array(N*N*2);
+  const hf=v=>{if(v<6.2e-5)return 0;const e=Math.floor(Math.log2(v));return((e+15)<<10)|Math.min(1023,Math.round((v/Math.pow(2,e)-1)*1024));};
+  const oct=(p,s,amp,ch)=>{const T=new Float32Array(p*p);for(let j=0;j<p;j++)for(let i=0;i<p;i++)T[j*p+i]=hsh(i,j,s);for(let y=0;y<N;y++){const fy=y*p/N,iy=Math.floor(fy),v=fade(fy-iy),a=iy*p,b=((iy+1)%p)*p;for(let x=0;x<N;x++){const fx=x*p/N,ix=Math.floor(fx),u=fade(fx-ix),k=(ix+1)%p;f[(y*N+x)*2+ch]+=amp*lerp(lerp(T[a+ix],T[a+k],u),lerp(T[b+ix],T[b+k],u),v);}}};
+  for(let i=0,a=.5,p=4;i<6;i++,a*=.5,p*=2)oct(p,1+i,a/.984375,0);for(let i=0,a=.5,p=10;i<5;i++,a*=.5,p*=2)oct(p,20+i,a/.96875,1);
+  for(let i=0;i<f.length;i++)f[i]=clamp((f[i]-.5)*1.9+.5,0,1);
+  const mips=[];let c=f,n=N;for(;;){const d=new Uint16Array(n*n*4);for(let i=0;i<n*n;i++){d[i*4]=hf(c[i*2]);d[i*4+1]=hf(c[i*2+1]);d[i*4+3]=15360;}mips.push({data:d,width:n,height:n});if(n===1)break;const h=n>>1,q=new Float32Array(h*h*2);for(let y=0;y<h;y++)for(let x=0;x<h;x++)for(let k=0;k<2;k++)q[(y*h+x)*2+k]=(c[(y*2*n+x*2)*2+k]+c[(y*2*n+x*2+1)*2+k]+c[((y*2+1)*n+x*2)*2+k]+c[((y*2+1)*n+x*2+1)*2+k])/4;c=q;n=h;}
+  const t=new THREE.DataTexture(mips[0].data,N,N,THREE.RGBAFormat,THREE.HalfFloatType);t.mipmaps=mips;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})();
+
 /* ---------- gökyüzü ---------- */
 const SK={hills:[]};
 (function(){
-  const U=Object.assign({uSD:{value:1},uMoon:{value:new V3(0,1,0)},uNight:{value:0},uMS:{value:1},uMG:{value:1},uHi:{value:Q>0?1:0},uRb:{value:0},uCur:{value:0}},GU);
+  const U=Object.assign({uSD:{value:1},uMoon:{value:new V3(0,1,0)},uNight:{value:0},uMS:{value:1},uMG:{value:1},uHi:{value:Q>0?1:0},uRb:{value:0},uCur:{value:0},uCl:{value:CLT}},GU);
   const m=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 vD;void main(){vec4 w=modelMatrix*vec4(position,1.0);vD=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:GLU+'#define NST '+(Q===2?7:3)+'\nuniform float uSD,uNight,uHi,uMS,uMG,uRb,uCur;uniform vec3 uMoon;varying vec3 vD;\n'+GLSKY+`
-float cl(vec2 p){return texture2D(gNz,p).r*0.62+texture2D(gNz,p*2.7+0.31).g*0.26+texture2D(gNz,p*7.3+0.7).g*0.12;}
+    fragmentShader:GLU+'#define NST '+(Q===2?12:7)+'\n#define AK '+(Q===2?'0.44':'0.62')+'\nuniform sampler2D uCl;uniform float uSD,uNight,uHi,uMS,uMG,uRb,uCur;uniform vec3 uMoon;varying vec3 vD;\n'+GLSKY+`
+float cl(vec2 p){return texture2D(uCl,p).r*0.62+texture2D(uCl,p*2.7+0.31).g*0.26+texture2D(uCl,p*7.3+0.7).g*0.12;}
 void main(){vec3 d=normalize(vD);vec3 c=skyBase(d);float sd=max(dot(d,gSun),0.0);
  if(uNight>0.01&&d.y>0.0){vec2 q=d.xz/(d.y+0.35);vec2 g=q*70.0,ip=floor(g);float r=fract(sin(dot(ip,vec2(12.98,78.23)))*43758.5);vec2 o=fract(g)-0.5-0.6*(vec2(fract(r*17.0),fract(r*31.0))-0.5);
   c+=vec3(0.75,0.85,1.0)*step(0.90,r)*smoothstep(0.10,0.0,length(o))*(0.35+0.9*fract(r*91.0))*(0.75+0.25*sin(gP.z*3.0+r*90.0))*uNight*smoothstep(0.02,0.25,d.y)*(1.0-gW.z);
@@ -1144,8 +1153,9 @@ void main(){vec3 d=normalize(vD);vec3 c=skyBase(d);float sd=max(dot(d,gSun),0.0)
  c+=gSunC*uSD*(smoothstep(0.99985,0.99994,sd)*26.0+pow(sd,1800.0)*2.0);
  if(d.y>0.005){vec2 p=d.xz/(d.y+0.16)*0.115+gW.xy;float cov=gW.z;float lo=mix(0.60,0.10,cov),wd=mix(0.15,0.30,cov);vec2 ld=normalize(gSun.xz-d.xz*max(dot(gSun.xz,d.xz),0.0)*0.5+0.0001)*0.017;
   if(uHi>0.5){/* katman katman bulut: altı düz ve gölgeli, üstü kabarık ve ışıklı */
-   vec2 dp=d.xz/(d.y+0.16)*0.115;float A=0.0;vec3 K=vec3(0.0);float jit=texture2D(gNz,gl_FragCoord.xy/256.0).a*0.7;
-   for(int i=0;i<NST;i++){float h=(float(i)+jit)/float(NST);vec2 q=p+dp*h*0.17;float n=cl(q);float t=lo+0.02+h*h*0.17;float a=smoothstep(t,t+wd*0.62,n);if(a>0.004){float n1=texture2D(gNz,q+ld).r*0.62+texture2D(gNz,(q+ld)*2.7+0.31).g*0.26+0.06;float sh=clamp(0.20+0.72*h+(n-n1)*4.2-0.22*a,0.0,1.0);sh=mix(sh,0.22+0.5*h,cov*0.55);vec3 k=mix(gCd*0.92,gCl*1.10,sh);k+=gGlow*pow(sd,8.0)*1.9*(1.0-a*0.8);float w=(1.0-A)*a*0.62;K+=k*w;A+=w;}if(A>0.96)break;}
+   vec2 dp=d.xz/(d.y+0.16)*0.115;float A=0.0;vec3 K=vec3(0.0);/* ince, desensiz serpiştirme: ekrana yapışık kabarcık deseni burada oluşuyordu */float jit=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.34+0.33;
+   /* ince ayrıntı katmanlara göre kaymaz: bir kez okunur, bulut kenarı keskin kalır */vec2 pm=p+dp*0.055;float fine=texture2D(uCl,pm*7.3+0.7).g*0.12+(texture2D(uCl,pm*17.1+0.2).g-0.5)*0.085+(texture2D(uCl,pm*39.0+0.6).g-0.5)*0.035;
+   for(int i=0;i<NST;i++){float h=(float(i)+jit)/float(NST);vec2 q=p+dp*h*0.17;float n=texture2D(uCl,q).r*0.62+texture2D(uCl,q*2.7+0.31).g*0.26+fine;float t=lo+0.02+h*h*0.17;float a=smoothstep(t,t+wd*0.62,n);if(a>0.004){float n1=texture2D(uCl,q+ld).r*0.62+texture2D(uCl,(q+ld)*2.7+0.31).g*0.26+fine*0.55+0.027;float sh=clamp(0.20+0.72*h+(n-n1)*4.2-0.22*a,0.0,1.0);sh=mix(sh,0.22+0.5*h,cov*0.55);vec3 k=mix(gCd*0.92,gCl*1.10,sh);k+=gGlow*pow(sd,8.0)*1.9*(1.0-a*0.8);float w=(1.0-A)*a*AK;K+=k*w;A+=w;}if(A>0.96)break;}
    if(A>0.003){K/=A;A=clamp(A*1.12,0.0,1.0)*smoothstep(0.0,0.10,d.y);K=mix(hazeCol(d),K,smoothstep(0.0,0.24,d.y));c=mix(c,K,A*0.97);}}
   else{float n=cl(p);float a=smoothstep(lo,lo+mix(0.17,0.34,cov),n);if(a>0.003){float sh=clamp(0.62-0.04*2.2,0.0,1.0);vec3 k=mix(gCd,gCl,mix(sh,0.30+0.5*(1.0-n),cov*0.8))*(1.0-0.28*a*cov);k+=gGlow*pow(sd,10.0)*1.3*(1.0-a*0.75);a*=smoothstep(0.0,0.10,d.y);k=mix(hazeCol(d),k,smoothstep(0.0,0.24,d.y));c=mix(c,k,a*0.96);}}
   vec2 q=d.xz/(d.y+0.3)*vec2(0.05,0.12)+gW.xy*0.4;float ci=smoothstep(0.5,0.95,texture2D(gNz,q).g*0.6+texture2D(gNz,q*3.1).r*0.4);c=mix(c,gCl,ci*0.22*(1.0-cov)*smoothstep(0.05,0.3,d.y));}
